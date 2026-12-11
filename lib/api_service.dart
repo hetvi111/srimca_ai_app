@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
 // ============================================
 // API Configuration
@@ -73,6 +72,21 @@ class AuthService {
     return null;
   }
 
+  /// Optional callback invoked during logout (e.g. FCM token cleanup & topic unsubscription)
+  static Future<void> Function()? onLogoutCallback;
+
+  /// Complete logout with push notification cleanup
+  static Future<void> logout() async {
+    try {
+      if (onLogoutCallback != null) {
+        await onLogoutCallback!();
+      }
+    } catch (e) {
+      debugPrint('Logout callback error: $e');
+    }
+    await clearAuth();
+  }
+
   /// Clear all auth data (logout)
   static Future<void> clearAuth() async {
     final prefs = await SharedPreferences.getInstance();
@@ -136,11 +150,11 @@ class AuthService {
         final data = jsonDecode(response.body);
         return data;
       } else {
-        print('Failed to get profile: ${response.statusCode}');
+        debugPrint('Failed to get profile: ${response.statusCode}');
         return null;
       }
     } catch (e) {
-      print('Error getting profile: $e');
+      debugPrint('Error getting profile: $e');
       return null;
     }
   }
@@ -294,7 +308,7 @@ class ApiService {
       final queryParams = {
         'limit': limit.toString(),
         'offset': offset.toString(),
-        if (role != null) 'role': role,
+        'role': ?role,
       };
 
       final response = await get('/api/users/', queryParams: queryParams);
@@ -321,8 +335,8 @@ class ApiService {
       final queryParams = {
         'limit': limit.toString(),
         'offset': offset.toString(),
-        if (subject != null) 'subject': subject,
-        if (type != null) 'type': type,
+        'subject': ?subject,
+        'type': ?type,
       };
 
       final response = await get('/api/materials/', queryParams: queryParams);
@@ -417,6 +431,8 @@ class ApiService {
     String priority = 'normal',
     String category = 'notice',
     String targetRole = 'student',
+    List<String>? targetCourses,
+    List<String>? targetSemesters,
   }) async {
     try {
       final response = await post(
@@ -427,6 +443,8 @@ class ApiService {
           'priority': priority,
           'category': category,
           'target_role': targetRole,
+          'target_courses': targetCourses ?? [],
+          'target_semesters': targetSemesters ?? [],
         },
       );
 
@@ -546,12 +564,15 @@ class ApiService {
     }
   }
 
-  /// Delete notice (admin only)
+  /// Delete notice
   static Future<bool> deleteNotice(String noticeId) async {
     try {
-      final response = await delete('/api/notices/$noticeId/');
+      final cleanId = noticeId.trim();
+      if (cleanId.isEmpty) return false;
+      final response = await delete('/api/notices/$cleanId');
       return response.statusCode == 200;
     } catch (e) {
+      debugPrint('deleteNotice API error: $e');
       return false;
     }
   }
@@ -628,21 +649,38 @@ class ApiService {
       }
       return [];
     } catch (e) {
-      print('Error getting my notifications: $e');
+      debugPrint('Error getting my notifications: $e');
       return [];
     }
   }
 
-  /// Save user's FCM device token to backend
-  static Future<bool> saveFcmToken(String token) async {
+  /// Save user's FCM device token to backend (multi-device support)
+  static Future<bool> saveFcmToken(String token, {String deviceType = 'android'}) async {
     try {
       final response = await post(
         '/api/notifications/save-fcm-token',
+        body: {
+          'fcm_token': token,
+          'device_type': deviceType,
+        },
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Error saving FCM token: $e');
+      return false;
+    }
+  }
+
+  /// Remove user's FCM device token on logout
+  static Future<bool> removeFcmToken(String token) async {
+    try {
+      final response = await post(
+        '/api/notifications/remove-fcm-token',
         body: {'fcm_token': token},
       );
       return response.statusCode == 200;
     } catch (e) {
-      print('Error saving FCM token: $e');
+      debugPrint('Error removing FCM token: $e');
       return false;
     }
   }
@@ -689,6 +727,32 @@ class ApiService {
       );
       return response.statusCode == 201;
     } catch (e) {
+      return false;
+    }
+  }
+
+  /// Send test real-time FCM push notification via backend server
+  static Future<bool> sendTestPushNotification({
+    String title = 'SRIMCA AI Test Notification',
+    String body = 'Smart notification delivery test for exams, notices, and events.',
+    String targetRole = 'all',
+    List<String> targetCourses = const [],
+    List<String> targetSemesters = const [],
+  }) async {
+    try {
+      final response = await post(
+        '/api/notifications/test-push',
+        body: {
+          'title': title,
+          'body': body,
+          'target_role': targetRole,
+          'target_courses': targetCourses,
+          'target_semesters': targetSemesters,
+        },
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('Error sending test push notification: $e');
       return false;
     }
   }
@@ -1458,6 +1522,170 @@ class ApiService {
   }
 
   // --- Module 2: Campus Navigation Management ---
+  /// Get public campus locations for navigation and map exploration (accessible to all roles)
+  static Future<List<Map<String, dynamic>>> getPublicCampusLocations() async {
+    try {
+      final response = await get('/api/ai/locations');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final list = data['locations'] as List<dynamic>? ?? [];
+        if (list.isNotEmpty) {
+          return list.cast<Map<String, dynamic>>();
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getPublicCampusLocations from backend: $e');
+    }
+
+    // Verified offline fallback directory for SRIMCA Maliba Campus
+    return const [
+      {
+        'name': 'College Building (SRIMCA)',
+        'latitude': 21.06780,
+        'longitude': 73.13140,
+        'description': 'SRIMCA Main Academic Building housing classrooms, computer laboratories, director office, faculty cabins, and the central library.',
+        'building': 'SRIMCA Main Academic Building',
+        'floor': 'Ground to 3rd Floor',
+        'room': 'Main Academic Complex',
+        'category': 'academic',
+        'coordinates_verified': true,
+        'aliases': ['college building', 'srimca building', 'academic building', 'college', 'srimca']
+      },
+      {
+        'name': 'Library',
+        'latitude': 21.06785,
+        'longitude': 73.13145,
+        'description': 'SRIMCA Central Library housing an extensive collection of books, IEEE/ACM journals, digital e-resources, and quiet reading areas.',
+        'building': 'SRIMCA Main Academic Building',
+        'floor': 'Ground Floor',
+        'room': 'L-101',
+        'category': 'academic',
+        'coordinates_verified': true,
+        'aliases': ['library', 'central library', 'reading room', 'books section']
+      },
+      {
+        'name': 'Computer Lab 1',
+        'latitude': 21.06792,
+        'longitude': 73.13165,
+        'description': 'SRIMCA Computer Lab 1 equipped with high-speed computers, development tools, and dedicated leased-line internet for practical sessions.',
+        'building': 'SRIMCA Main Academic Building',
+        'floor': '1st Floor',
+        'room': 'Lab 1',
+        'category': 'academic',
+        'coordinates_verified': true,
+        'aliases': ['computer lab 1', 'lab 1', 'computer laboratory 1']
+      },
+      {
+        'name': 'Computer Lab',
+        'latitude': 21.06790,
+        'longitude': 73.13160,
+        'description': 'SRIMCA Computer Laboratories featuring over 250 high-end computers, specialized software stacks, and 200 Mbps leased-line Wi-Fi.',
+        'building': 'SRIMCA Main Academic Building',
+        'floor': '1st & 2nd Floor',
+        'room': 'Labs 1 to 4',
+        'category': 'academic',
+        'coordinates_verified': true,
+        'aliases': ['computer lab', 'computer laboratory', 'pc lab', 'it lab', 'labs']
+      },
+      {
+        'name': 'Administrative Office',
+        'latitude': 21.06775,
+        'longitude': 73.13125,
+        'description': 'SRIMCA Administrative Office for student enrollment, fee submissions, academic inquiries, and university certificates.',
+        'building': 'SRIMCA Main Academic Building',
+        'floor': 'Ground Floor',
+        'room': 'Admin Office',
+        'category': 'administrative',
+        'coordinates_verified': true,
+        'aliases': ['administrative office', 'admin office', 'office', 'reception']
+      },
+      {
+        'name': 'Director Office',
+        'latitude': 21.06778,
+        'longitude': 73.13130,
+        'description': 'Director & Head of Institute Office at SRIMCA.',
+        'building': 'SRIMCA Main Academic Building',
+        'floor': 'Ground Floor',
+        'room': 'Director Cabin',
+        'category': 'administrative',
+        'coordinates_verified': true,
+        'aliases': ['director office', "director's office", 'principal office', 'hod office']
+      },
+      {
+        'name': 'Faculty Room',
+        'latitude': 21.06782,
+        'longitude': 73.13138,
+        'description': 'Faculty Room and cabins for SRIMCA professors, academic counseling, and student consultation.',
+        'building': 'SRIMCA Main Academic Building',
+        'floor': '1st Floor',
+        'room': 'Faculty Cabin Area',
+        'category': 'academic',
+        'coordinates_verified': true,
+        'aliases': ['faculty room', 'staff room', 'professors room', 'teachers room']
+      },
+      {
+        'name': 'Main Gate',
+        'latitude': 21.06652,
+        'longitude': 73.13054,
+        'description': 'Main entrance of Uka Tarsadia University (Maliba Campus) on Bardoli-Mahuva Road with 24/7 campus security.',
+        'building': 'Maliba Campus Entrance',
+        'floor': 'Ground Level',
+        'room': 'Security Cabin',
+        'category': 'landmark',
+        'coordinates_verified': true,
+        'aliases': ['main gate', 'campus gate', 'entrance', 'security gate']
+      },
+      {
+        'name': 'Canteen',
+        'latitude': 21.06825,
+        'longitude': 73.13210,
+        'description': 'Maliba Campus Central Canteen serving vegetarian meals, beverages, snacks, and refreshments for students and visitors.',
+        'building': 'Campus Amenities Block',
+        'floor': 'Ground Floor',
+        'room': 'Canteen',
+        'category': 'amenity',
+        'coordinates_verified': true,
+        'aliases': ['canteen', 'cafeteria', 'food court', 'mess']
+      },
+      {
+        'name': 'Pushpam Tarsadia Auditorium',
+        'latitude': 21.06855,
+        'longitude': 73.13095,
+        'description': 'State-of-the-art air-conditioned auditorium hosting seminars, cultural events, guest lectures, and convocation ceremonies.',
+        'building': 'University Central Block',
+        'floor': 'Ground Floor',
+        'room': 'Auditorium',
+        'category': 'events',
+        'coordinates_verified': true,
+        'aliases': ['auditorium', 'audi', 'seminar hall', 'convention hall']
+      },
+      {
+        'name': 'Sports Complex',
+        'latitude': 21.06905,
+        'longitude': 73.13250,
+        'description': 'University sports ground, cricket pavilion, basketball court, and indoor gymnasium facilities.',
+        'building': 'UTU Sports Arena',
+        'floor': 'Ground Level',
+        'room': '',
+        'category': 'amenity',
+        'coordinates_verified': true,
+        'aliases': ['sports complex', 'sports ground', 'playground', 'gym']
+      },
+      {
+        'name': 'Hostel',
+        'latitude': 21.06680,
+        'longitude': 73.13310,
+        'description': 'Residential hostel buildings for boys and girls with 24/7 security, recreation rooms, and mess services.',
+        'building': 'Maliba Campus Residential Block',
+        'floor': 'Residential Blocks',
+        'room': '',
+        'category': 'amenity',
+        'coordinates_verified': true,
+        'aliases': ['hostel', 'boys hostel', 'girls hostel', 'dormitory']
+      },
+    ];
+  }
+
   static Future<List<Map<String, dynamic>>> getCampusLocations({
     String? search,
     String? category,
@@ -1810,8 +2038,8 @@ class ApiService {
       final response = await post(
         '/api/admin/visitor-passes/$id/approve',
         body: {
-          if (remarks != null) 'remarks': remarks,
-          if (validUntil != null) 'valid_until': validUntil,
+          'remarks': ?remarks,
+          'valid_until': ?validUntil,
         },
       );
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -1831,7 +2059,7 @@ class ApiService {
       final response = await post(
         '/api/admin/visitor-passes/$id/reject',
         body: {
-          if (reason != null) 'reason': reason,
+          'reason': ?reason,
         },
       );
       final data = jsonDecode(response.body) as Map<String, dynamic>;

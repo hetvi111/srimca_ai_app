@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:srimca_ai/api_service.dart';
 import 'package:srimca_ai/push_notification_service.dart' show navigatorKey;
+import 'package:srimca_ai/widgets/heads_up_overlay.dart';
 
-/// Local Notification Service - Pure Local Notifications & Foreground Polling
+/// Local Notification Service - Pure Local Notifications, Heads-Up Banners, Lock-Screen & Polling
 class LocalNotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
@@ -15,7 +15,18 @@ class LocalNotificationService {
   static const String _notifiedIdsKey = 'notified_notice_ids';
   static bool _isChecking = false;
 
-  // Android Notification Channels
+  // Dedicated Heads-Up & Lock-Screen High Importance Channel
+  static const AndroidNotificationChannel headsUpChannel = AndroidNotificationChannel(
+    'srimca_heads_up_channel',
+    'SRIMCA Heads-Up & Lock-Screen Alerts',
+    description: 'High-priority overlay screen banners and public lock-screen notifications for notices, events, and exams.',
+    importance: Importance.max,
+    playSound: true,
+    enableVibration: true,
+    showBadge: true,
+  );
+
+  // Fallback Android Notification Channels
   static const AndroidNotificationChannel highChannel = AndroidNotificationChannel(
     'srimca_high_priority',
     'High Priority Notifications',
@@ -63,11 +74,13 @@ class LocalNotificationService {
         final androidPlugin = _notificationsPlugin
             .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
         if (androidPlugin != null) {
+          // Register the high-priority Heads-Up & Lock-Screen channel first
+          await androidPlugin.createNotificationChannel(headsUpChannel);
           await androidPlugin.createNotificationChannel(highChannel);
           await androidPlugin.createNotificationChannel(defaultChannel);
           await androidPlugin.createNotificationChannel(lowChannel);
           await androidPlugin.requestNotificationsPermission();
-          debugPrint('LocalNotificationService: Notification channels & permissions setup completed.');
+          debugPrint('LocalNotificationService: Heads-Up & Lock-Screen channels initialized.');
         }
       }
     } catch (e) {
@@ -75,24 +88,54 @@ class LocalNotificationService {
     }
   }
 
-  /// Handle notification tap action
-  static void _onNotificationTapped(NotificationResponse response) {
+  /// Handle notification tap action - routes user based on role and payload
+  static void _onNotificationTapped(NotificationResponse response) async {
     debugPrint('Notification tapped with payload: ${response.payload}');
     try {
-      navigatorKey.currentState?.pushNamed('/student-notifications');
+      final user = await AuthService.getUser();
+      final role = (user?['role'] as String? ?? '').toLowerCase();
+
+      final nav = navigatorKey.currentState;
+      if (nav == null) return;
+
+      if (role == 'admin') {
+        nav.pushNamed('/admin');
+      } else if (role == 'faculty') {
+        nav.pushNamed('/faculty');
+      } else {
+        nav.pushNamed('/student-notifications');
+      }
     } catch (e) {
       debugPrint('Error navigating on notification tap: $e');
+      navigatorKey.currentState?.pushNamed('/student-notifications');
     }
   }
 
-  /// Check for new notices from API and trigger local notifications
+  /// Check for new notices/events from API and trigger Heads-Up & Lock-Screen notifications
   static Future<void> checkAndNotifyNewNotices() async {
     if (_isChecking) return;
     _isChecking = true;
 
     try {
-      final notices = await ApiService.getNotices();
-      if (notices.isEmpty) {
+      final user = await AuthService.getUser();
+      final role = (user?['role'] as String? ?? 'student').toLowerCase();
+
+      // Fetch role-specific notifications (for admin this returns ALL notifications)
+      List<dynamic> items = [];
+      try {
+        final myNotifs = await ApiService.getMyNotifications();
+        if (myNotifs.isNotEmpty) {
+          items = myNotifs;
+        }
+      } catch (_) {}
+
+      // Fallback to public notices if no authenticated notifications found
+      if (items.isEmpty) {
+        final notices = await ApiService.getNotices();
+        items = notices;
+      }
+
+      if (items.isEmpty) {
         _isChecking = false;
         return;
       }
@@ -102,45 +145,51 @@ class LocalNotificationService {
 
       // Guard: On first launch/check, store existing notice IDs without showing spam notifications
       if (storedIds == null) {
-        final initialIds = notices
-            .map((n) => _extractNoticeId(n))
+        final initialIds = items
+            .map((n) => _extractId(n))
             .where((id) => id.isNotEmpty)
             .toList();
         await prefs.setStringList(_notifiedIdsKey, initialIds);
-        debugPrint('LocalNotificationService: Initialized notice list with ${initialIds.length} existing notices.');
+        debugPrint('LocalNotificationService: Initialized with ${initialIds.length} existing items.');
         _isChecking = false;
         return;
       }
 
       final notifiedSet = Set<String>.from(storedIds);
-      bool hasNewNotices = false;
+      bool hasNewItems = false;
 
-      for (final notice in notices) {
-        final String noticeId = _extractNoticeId(notice);
-        if (noticeId.isEmpty) continue;
+      for (final item in items) {
+        final String itemId = _extractId(item);
+        if (itemId.isEmpty) continue;
 
-        if (!notifiedSet.contains(noticeId)) {
-          final String title = notice['title']?.toString() ?? 'New Campus Notice';
-          final String body = notice['content']?.toString() ??
-              notice['description']?.toString() ??
-              'A new notice has been posted on SRIMCA portal.';
-          final String priority = notice['priority']?.toString().toLowerCase() ?? 'medium';
+        if (!notifiedSet.contains(itemId)) {
+          final String title = item['title']?.toString() ?? 'SRIMCA Campus Update';
+          final String body = item['message']?.toString() ??
+              item['content']?.toString() ??
+              item['description']?.toString() ??
+              'A new announcement has been posted.';
+          final String category = (item['type'] ?? item['category'] ?? 'notice').toString();
+          final String targetRole = (item['target_role'] ?? 'all').toString();
+          final String priority = item['priority']?.toString().toLowerCase() ?? 'high';
 
+          // Trigger both system Heads-Up & Lock-Screen notification, and In-App overlay banner
           await showNotification(
-            id: noticeId.hashCode.abs(),
+            id: itemId.hashCode.abs(),
             title: title,
             body: body,
-            payload: noticeId,
+            payload: itemId,
             priorityTag: priority,
+            category: category,
+            targetRole: role == 'admin' ? 'admin' : targetRole,
           );
 
-          notifiedSet.add(noticeId);
-          hasNewNotices = true;
-          debugPrint('LocalNotificationService: Notified new notice ID: $noticeId');
+          notifiedSet.add(itemId);
+          hasNewItems = true;
+          debugPrint('LocalNotificationService: Notified new item ID: $itemId for role: $role');
         }
       }
 
-      if (hasNewNotices) {
+      if (hasNewItems) {
         await prefs.setStringList(_notifiedIdsKey, notifiedSet.toList());
       }
     } catch (e) {
@@ -150,44 +199,52 @@ class LocalNotificationService {
     }
   }
 
-  /// Display a local notification
+  /// Display a local notification with Heads-Up Banner, Lock-Screen Public Visibility, and In-App Overlay
   static Future<void> showNotification({
     required int id,
     required String title,
     required String body,
     String? payload,
-    String priorityTag = 'medium',
+    String priorityTag = 'high',
+    String category = 'notice',
+    String targetRole = 'all',
   }) async {
     try {
-      AndroidNotificationDetails androidDetails;
-
-      if (priorityTag == 'high' || priorityTag == 'emergency') {
-        androidDetails = AndroidNotificationDetails(
-          highChannel.id,
-          highChannel.name,
-          channelDescription: highChannel.description,
-          importance: Importance.max,
-          priority: Priority.high,
-          playSound: true,
-          enableVibration: true,
+      // 1. Trigger the In-App Heads-Up Overlay Banner (for floating peek on active screen)
+      try {
+        HeadsUpOverlay.show(
+          title: title,
+          message: body,
+          category: category,
+          targetRole: targetRole,
+          payload: payload,
         );
-      } else if (priorityTag == 'low') {
-        androidDetails = AndroidNotificationDetails(
-          lowChannel.id,
-          lowChannel.name,
-          channelDescription: lowChannel.description,
-          importance: Importance.low,
-          priority: Priority.low,
-        );
-      } else {
-        androidDetails = AndroidNotificationDetails(
-          defaultChannel.id,
-          defaultChannel.name,
-          channelDescription: defaultChannel.description,
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
-        );
+      } catch (overlayErr) {
+        debugPrint('In-app heads up banner presentation error: $overlayErr');
       }
+
+      // 2. Build Android System Notification Details configured for Heads-Up peek & Lock-Screen
+      final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+        headsUpChannel.id,
+        headsUpChannel.name,
+        channelDescription: headsUpChannel.description,
+        importance: Importance.max,
+        priority: Priority.max,
+        // CRITICAL FOR LOCK-SCREEN: NotificationVisibility.public displays full content on Lock Screen
+        visibility: NotificationVisibility.public,
+        playSound: true,
+        enableVibration: true,
+        showWhen: true,
+        ticker: title,
+        category: category.toLowerCase() == 'event'
+            ? AndroidNotificationCategory.event
+            : AndroidNotificationCategory.reminder,
+        styleInformation: BigTextStyleInformation(
+          body,
+          contentTitle: title,
+          summaryText: '${category.toUpperCase()} • $targetRole',
+        ),
+      );
 
       const iosDetails = DarwinNotificationDetails(
         presentAlert: true,
@@ -212,7 +269,7 @@ class LocalNotificationService {
     }
   }
 
-  /// Start periodic foreground polling for new notices
+  /// Start periodic foreground polling for new notices/events
   static void startPolling({Duration interval = const Duration(minutes: 3)}) {
     stopPolling();
     debugPrint('LocalNotificationService: Starting polling every ${interval.inMinutes} minutes.');
@@ -231,14 +288,14 @@ class LocalNotificationService {
     }
   }
 
-  /// Helper to extract notice string identifier
-  static String _extractNoticeId(Map<String, dynamic> notice) {
-    if (notice['id'] != null) return notice['id'].toString();
-    if (notice['_id'] != null) return notice['_id'].toString();
-    if (notice['title'] != null && notice['created_at'] != null) {
-      return '${notice['title']}_${notice['created_at']}';
+  /// Helper to extract notice/notification string identifier
+  static String _extractId(Map<String, dynamic> item) {
+    if (item['id'] != null) return item['id'].toString();
+    if (item['_id'] != null) return item['_id'].toString();
+    if (item['title'] != null && item['created_at'] != null) {
+      return '${item['title']}_${item['created_at']}';
     }
-    if (notice['title'] != null) return notice['title'].toString();
+    if (item['title'] != null) return item['title'].toString();
     return '';
   }
 }

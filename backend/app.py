@@ -14,6 +14,7 @@ from config import get_config
 
 # Import database initialization
 from database import initialize_collections, initialize_indexes
+from firebase import initialize_firebase
 
 # Import auth blueprint
 from auth import auth_bp
@@ -72,6 +73,12 @@ def create_app(config_name=None):
     
     # Enable CORS
     CORS(app, origins=config.CORS_ORIGINS, supports_credentials=True)
+    
+    # Initialize Firebase Admin SDK for FCM push notifications
+    try:
+        initialize_firebase()
+    except Exception as fb_err:
+        print(f"Firebase initialization notice: {fb_err}")
     
     # Initialize database in a background thread for server environments.
     # In Vercel serverless environment, skip background thread to avoid context freezing.

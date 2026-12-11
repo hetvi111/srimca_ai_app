@@ -62,11 +62,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
           if (role.isNotEmpty && !kIsWeb) {
             try {
-              await PushNotificationService.subscribeToRoleAndCourseTopics(
-                role: role,
-                course: user['course']?.toString(),
-                semester: user['semester']?.toString(),
-              );
+              await PushNotificationService.onUserAuthenticated(user);
             } catch (e) {
               debugPrint('FCM topic subscription note: $e');
             }
@@ -168,7 +164,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       'assets/images/logo.png',
                       height: 80,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      errorBuilder: (_, _, _) => const Icon(
                         Icons.school_rounded,
                         size: 60,
                         color: Colors.white,
@@ -195,7 +191,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                         child: Image.asset(
                           'assets/images/i1.png',
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
+                          errorBuilder: (_, _, _) => const Icon(
                             Icons.smart_toy_rounded,
                             size: 140,
                             color: Colors.white,

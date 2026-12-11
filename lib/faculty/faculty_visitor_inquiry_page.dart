@@ -158,7 +158,7 @@ class _FacultyVisitorInquiryPageState extends State<FacultyVisitorInquiryPage> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: lightGrey),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -167,13 +167,13 @@ class _FacultyVisitorInquiryPageState extends State<FacultyVisitorInquiryPage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _getStatusColor(status).withOpacity(0.1),
+              color: _getStatusColor(status).withValues(alpha: 0.1),
               borderRadius: const BorderRadius.only(topLeft: Radius.circular(15), topRight: Radius.circular(15)),
             ),
             child: Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: _getStatusColor(status).withOpacity(0.2),
+                  backgroundColor: _getStatusColor(status).withValues(alpha: 0.2),
                   child: Icon(Icons.person, color: _getStatusColor(status)),
                 ),
                 const SizedBox(width: 12),

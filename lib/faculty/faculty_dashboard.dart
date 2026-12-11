@@ -108,7 +108,7 @@ class _FacultyHomePageState extends State<FacultyHomePage> {
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 10,
               offset: const Offset(0, -2),
             ),
@@ -265,7 +265,7 @@ class _FacultyHomePageState extends State<FacultyHomePage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -276,7 +276,7 @@ class _FacultyHomePageState extends State<FacultyHomePage> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: color),
@@ -307,7 +307,7 @@ class _FacultyHomePageState extends State<FacultyHomePage> {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 6,
                 offset: const Offset(0, 4),
               )
@@ -316,7 +316,7 @@ class _FacultyHomePageState extends State<FacultyHomePage> {
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: accentBlue.withOpacity(0.1),
+                backgroundColor: accentBlue.withValues(alpha: 0.1),
                 child: Icon(icon, color: accentBlue),
               ),
               const SizedBox(width: 14),
@@ -351,7 +351,7 @@ class _FacultyHomePageState extends State<FacultyHomePage> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: accentBlue.withOpacity(0.1),
+              color: accentBlue.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(Icons.notifications, size: 18, color: accentBlue),

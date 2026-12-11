@@ -41,7 +41,7 @@ class _StudentChatHistoryPageState extends State<StudentChatHistoryPage> {
         });
       }
     } catch (e) {
-      print('Error loading chat history: $e');
+      debugPrint('Error loading chat history: $e');
       // Show demo data when API fails
       if (mounted) {
         setState(() {
@@ -170,7 +170,7 @@ class _StudentChatHistoryPageState extends State<StudentChatHistoryPage> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
           ),
         ],
@@ -237,7 +237,7 @@ class _StudentChatHistoryPageState extends State<StudentChatHistoryPage> {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: accentBlue.withOpacity(0.1),
+                    color: accentBlue.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.smart_toy, color: accentBlue, size: 18),

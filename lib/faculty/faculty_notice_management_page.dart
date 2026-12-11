@@ -41,7 +41,7 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
         });
       }
     } catch (e) {
-      print('Error loading notices: $e');
+      debugPrint('Error loading notices: $e');
       if (mounted) {
         setState(() {
           notices = _getDemoNotices();
@@ -85,6 +85,8 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
     final contentController = TextEditingController();
     String selectedPriority = 'normal';
     String selectedCategory = 'notice'; // 'notice', 'exam', 'event'
+    String selectedCourse = 'All Courses'; // 'All Courses', 'MCA', 'BCA', 'Integrated MCA'
+    String selectedSemester = 'All Semesters'; // 'All Semesters', 'Semester 1', 'Semester 2', 'Semester 3', etc.
 
     showModalBottomSheet(
       context: context,
@@ -92,9 +94,9 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return StatefulBuilder(
-          builder: (context, setModalState) {
+          builder: (modalContext, setModalState) {
             return Padding(
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -120,6 +122,7 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
                       controller: titleController,
                       decoration: InputDecoration(
                         labelText: 'Title',
+                        hintText: 'e.g. MCA Semester 3 Internal Examination',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -135,6 +138,7 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
                       maxLines: 4,
                       decoration: InputDecoration(
                         labelText: 'Content',
+                        hintText: 'e.g. Internal examinations will start on Monday.',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -143,6 +147,54 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
                           borderSide: const BorderSide(color: accentBlue, width: 2),
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Target Course (Audience)',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: ['All Courses', 'MCA', 'BCA', 'Integrated MCA'].map((course) {
+                        return ChoiceChip(
+                          label: Text(course),
+                          selected: selectedCourse == course,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setModalState(() => selectedCourse = course);
+                            }
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Target Semester',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        'All Semesters',
+                        'Semester 1',
+                        'Semester 2',
+                        'Semester 3',
+                        'Semester 4',
+                        'Semester 5',
+                        'Semester 6'
+                      ].map((sem) {
+                        return ChoiceChip(
+                          label: Text(sem),
+                          selected: selectedSemester == sem,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setModalState(() => selectedSemester = sem);
+                            }
+                          },
+                        );
+                      }).toList(),
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -224,25 +276,36 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
                         ),
                         onPressed: () async {
                           if (titleController.text.isNotEmpty && contentController.text.isNotEmpty) {
+                            final List<String> targetCourses = selectedCourse == 'All Courses'
+                                ? []
+                                : [selectedCourse];
+                            final List<String> targetSemesters = selectedSemester == 'All Semesters'
+                                ? []
+                                : [selectedSemester];
+
                             try {
                               await ApiService.createNotice(
-                                title: titleController.text,
-                                content: contentController.text,
+                                title: titleController.text.trim(),
+                                content: contentController.text.trim(),
                                 priority: selectedPriority,
                                 category: selectedCategory,
                                 targetRole: 'student',
+                                targetCourses: targetCourses,
+                                targetSemesters: targetSemesters,
                               );
+                              if (!modalContext.mounted) return;
+                              Navigator.pop(modalContext);
+                              _loadNotices();
                               if (mounted) {
-                                Navigator.pop(context);
-                                _loadNotices();
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Smart notification sent to students!')),
+                                  const SnackBar(content: Text('Smart notification sent to targeted students!')),
                                 );
                               }
                             } catch (e) {
+                              if (!modalContext.mounted) return;
+                              Navigator.pop(modalContext);
+                              _loadNotices();
                               if (mounted) {
-                                Navigator.pop(context);
-                                _loadNotices();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text('Notice created (demo mode)')),
                                 );
@@ -251,7 +314,7 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
                           }
                         },
                         child: const Text(
-                          'Post Notice & Notify Students',
+                          'Post Notice & Push Notification',
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
@@ -268,6 +331,12 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
   }
 
   Future<void> _deleteNotice(String noticeId) async {
+    if (noticeId.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Error: Notice ID missing')),
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -289,7 +358,29 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
 
     if (confirmed == true) {
       try {
-        await ApiService.deleteNotice(noticeId);
+        final success = await ApiService.deleteNotice(noticeId);
+        if (mounted) {
+          if (success) {
+            setState(() {
+              notices = notices.where((n) {
+                final id = (n['_id'] ?? n['id'])?.toString();
+                return id != noticeId;
+              }).toList();
+            });
+            _loadNotices();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Notice deleted successfully!')),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Failed to delete notice from server'),
+                backgroundColor: Colors.redAccent,
+              ),
+            );
+          }
+          return;
+        }
         if (mounted) {
           _loadNotices();
           ScaffoldMessenger.of(context).showSnackBar(
@@ -300,7 +391,10 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
         if (mounted) {
           // Demo mode - just remove from local list
           setState(() {
-            notices = notices.where((n) => n['id'] != noticeId).toList();
+            notices = notices.where((n) {
+              final id = (n['_id'] ?? n['id'])?.toString();
+              return id != noticeId;
+            }).toList();
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Notice deleted (demo mode)')),
@@ -373,7 +467,7 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: lightGrey),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 2)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -383,7 +477,7 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _getPriorityColor(priority).withOpacity(0.1),
+              color: _getPriorityColor(priority).withValues(alpha: 0.1),
               borderRadius: const BorderRadius.only(topLeft: Radius.circular(15), topRight: Radius.circular(15)),
             ),
             child: Row(
@@ -400,7 +494,8 @@ class _FacultyNoticeManagementPageState extends State<FacultyNoticeManagementPag
                   ],
                   onSelected: (value) {
                     if (value == 'delete') {
-                      _deleteNotice(notice['id']?.toString() ?? '');
+                      final noticeId = (notice['_id'] ?? notice['id'])?.toString() ?? '';
+                      _deleteNotice(noticeId);
                     }
                   },
                 ),

@@ -1,119 +1,377 @@
-SRIMCA full name is Shrimad Rajchandra Institute of Management and Computer Application.
+SRIMCA AI ASSISTANT - KNOWLEDGE BASE
+====================================
 
-SRIMCA is located at Maliba Campus, Gopal Vidyanagar, Bardoli-Mahuva Road, Tarsadi, Surat, Gujarat 394350.
+DOCUMENT PURPOSE AND ANSWERING RULES
+------------------------------------
+This document contains institute information, fees, facilities, admissions,
+semester timetables, and faculty-to-subject assignments.
 
-SRIMCA is a constituent institute of Uka Tarsadia University (UTU).
+FACULTY QUESTION RULES:
+1. For "Which subject does [faculty] teach?", search the FACULTY SUBJECT
+   ASSIGNMENTS section and return only that person's recorded assignments.
+2. If the user specifies a programme, semester, or division, filter the
+   answer to that exact scope.
+3. If no scope is specified and the faculty member has assignments in
+   multiple programmes/semesters, list each assignment with its label.
+4. If multiple faculty members are listed for one subject, name all of them.
+5. Keep theory, practical, project, and Training and Placement duties distinct.
+6. Never infer a teacher from a subject timetable. The timetables below
+   contain subjects and time slots, not teacher names.
+7. Never guess missing assignments. If a record is absent, say:
+   "This faculty or subject assignment is not available in the current
+   SRIMCA knowledge base. Please confirm with the institute."
+8. Do not show the entire faculty list when the user asks about one person.
+9. Faculty assignments are recorded as effective 10 August 2026.
+10. Give concise, direct answers.
 
-SRIMCA offers Master of Computer Applications (MCA), Bachelor of Computer Applications (BCA), Integrated MCA (5-year), Master of Business Administration (MBA), and Integrated MBA (IMBA).
+============================================================
+1. INSTITUTE INFORMATION
+============================================================
 
-All programmes at SRIMCA are approved by AICTE, New Delhi, and Government of Gujarat.
+Full name: Shrimad Rajchandra Institute of Management and Computer Application.
+Short name: SRIMCA.
+Address: Maliba Campus, Gopal Vidyanagar, Bardoli-Mahuva Road, Tarsadi,
+Surat, Gujarat 394350.
+University: Constituent institute of Uka Tarsadia University (UTU).
 
-MCA programme at SRIMCA was established in the year 2002.
+Programmes:
+- Master of Computer Applications (MCA)
+- Bachelor of Computer Applications (BCA)
+- Integrated MCA (IMCA), five-year programme
+- Master of Business Administration (MBA)
+- Integrated MBA (IMBA)
 
-MBA programme at SRIMCA was established in the year 2004.
+Approval statement supplied: All programmes are stated to be approved by
+AICTE, New Delhi, and the Government of Gujarat. Confirm current regulatory
+details with official institute/university records when required.
 
-IN MCA per Sem Fees 40,000.
+Programme establishment:
+- MCA: 2002
+- MBA: 2004
 
-IN BCA per Sem Fees 30,000.
+============================================================
+2. SEMESTER FEES
+============================================================
 
-IN IMBA per Sem Fees 60,000.
+Amounts supplied as per-semester fees:
+- MCA: Rs. 40,000
+- BCA: Rs. 30,000
+- IMBA: Rs. 60,000
+- MBA: Rs. 70,000
+- IMCA: Rs. 90,000
 
-IN MBA per Sem Fees 70,000.
+State that these are the amounts recorded in this knowledge base. Advise
+students to confirm current fees with the institute because fees may change.
 
-IN IMCA per Sem Fees 90,000.
+============================================================
+3. VISION AND MISSION
+============================================================
 
-SRIMCA vision is to become a globally recognized premier educational institute for academic excellence, innovation, and character building.
+Vision:
+To become a globally recognized premier educational institute for academic
+excellence, innovation, and character building.
 
-SRIMCA mission is to remain on the cutting edge of education, research, industry partnerships, and social commitment.
+Mission:
+To remain on the cutting edge of education, research, industry partnerships,
+and social commitment.
 
-SRIMCA provides state-of-the-art computer labs with more than 250 high-end computers and modern software.
+============================================================
+4. FACILITIES
+============================================================
 
-SRIMCA campus is equipped with a 200 Mbps dedicated high-speed internet leased line and campus-wide Wi-Fi.
+- Computer laboratories with more than 250 high-end computers and modern
+  software.
+- 200 Mbps dedicated high-speed internet leased line and campus-wide Wi-Fi.
+- Library with national and international books, IEEE and ACM journals,
+  and digital e-resources.
+- Air-conditioned auditorium, modern seminar halls, smart interactive
+  classrooms, cafeteria, and sports complex.
+- Boys' and girls' hostels with 24/7 security and Wi-Fi.
+- Bus transportation covering Surat, Navsari, Bardoli, Vyara, and
+  surrounding areas.
 
-SRIMCA library has an extensive collection of national and international books, IEEE, ACM journals, and digital e-resources.
+============================================================
+5. ADMISSION INFORMATION
+============================================================
 
-SRIMCA facilities include air-conditioned auditorium, modern seminar halls, smart interactive classrooms, cafeteria, and sports complex.
+MCA: Admission through ACPC (Admission Committee for Professional Courses)
+and Management Quota.
 
-SRIMCA provides hostel facilities for boys and girls with 24/7 security and Wi-Fi.
+BCA: Admission directly through the Uka Tarsadia University (UTU)
+admission portal.
 
-SRIMCA provides bus transportation facilities covering Surat, Navsari, Bardoli, Vyara, and surrounding areas.
+For current admission dates, eligibility, documents, and procedures,
+students should check the latest official UTU admission information.
 
-Admission in MCA is conducted via ACPC (Admission Committee for Professional Courses) and Management Quota.
+============================================================
+6. SEMESTER COMMENCEMENT DATES
+============================================================
 
-Admission in BCA is conducted directly through Uka Tarsadia University (UTU) admission portal.
+- MCA Semester 2: Thursday, 30 January 2025
+- MCA Semester 3: Monday, 20 July 2026
+- MCA Semester 4: Monday, 16 December 2024
+- BCA Semesters 4 and 6: Monday, 16 December 2024
 
-MCA 2nd Semester commenced from Thursday, 30 January 2025.
+These are recorded dates, not confirmation of the current academic calendar.
 
-MCA 3rd Semester commenced from Monday, 20 July 2026.
+============================================================
+7. FACULTY SUBJECT ASSIGNMENTS
+============================================================
 
-MCA 4th Semester commenced from Monday, 16 December 2024.
+These are the supplied faculty-to-subject mappings. Use these records to
+answer faculty questions. Do not infer assignments from the timetables.
 
-BCA 4th and 6th Semester commenced from Monday, 16 December 2024.
+------------------------------------------------------------
+7.1 BCA SEMESTER 1 - DIVISION A
+------------------------------------------------------------
 
-MCA 2nd semester Monday 08:30-10:30 has LARAVEL practical.
-MCA 2nd semester Monday 10:30-11:30 has iOS theory.
-MCA 2nd semester Monday 11:30-12:15 is BREAK.
-MCA 2nd semester Monday 12:15-01:15 has ELECTIVE theory.
-MCA 2nd semester Monday 01:30-02:30 has ASP.NET theory.
-MCA 2nd semester Monday 02:30-03:30 has LARAVEL theory.
+Dr. Jitendra Upadhyay - Fundamentals of Programming (FOP).
+Ms. Shivani Talaviya - Introduction to Database Management Systems (DBMS).
+Ms. Swati Chauhan - Computer Fundamentals and Organization (CFO).
+Ms. Rajeshri Chauhan - Introduction to Web Design (IWD).
+Ms. Priyanka Patel - Hardware and Network Laboratory (HNL).
+Mr. Pratik Prajapati - Hardware and Network Laboratory (HNL).
+Dr. Ronak Patel - Basics of Universal Human Values (UHV).
 
-MCA 2nd semester Tuesday 08:30-10:30 has LARAVEL Theory.
-MCA 2nd semester Tuesday 10:30-11:30 has iOS theory.
-MCA 2nd semester Tuesday 11:30-12:15 is BREAK.
-MCA 2nd semester Tuesday 12:15-01:15 has Python theory.
-MCA 2nd semester Tuesday 01:30-02:30 has ASP.NET theory.
-MCA 2nd semester Tuesday 02:30-03:30 has LARAVEL theory.
+------------------------------------------------------------
+7.2 BCA SEMESTER 3 - DIVISIONS A AND B
+------------------------------------------------------------
 
-MCA 2nd semester Wednesday 08:30-10:30 has iOS practical.
-MCA 2nd semester Wednesday 10:30-11:30 has ASP.NET theory.
-MCA 2nd semester Wednesday 11:30-12:15 is BREAK.
-MCA 2nd semester Wednesday 12:15-01:15 has Python theory.
-MCA 2nd semester Wednesday 01:30-03:30 has Project Lab.
+Mr. Zeel Rana - Java Programming.
+Ms. Swati Chauhan - Introduction to Software Engineering (ISE).
+Ms. Tanvi Patel - Fundamentals of Operating Systems (OS) and Data
+Structures (DS).
+Ms. Shivani Talaviya - Fundamentals of Operating Systems (OS).
+Ms. Bhumika Desai - Introduction to Data Science (IDS).
+Ms. Mubashshirahbanu Shekh - Introduction to Artificial Intelligence (IAI).
+Ms. Krishna Makwana - Introduction to Cyber Security (ICS).
 
-MCA 2nd semester Thursday 08:30-10:30 has ASP.NET practical.
-MCA 2nd semester Thursday 10:30-11:30 has LARAVEL theory.
-MCA 2nd semester Thursday 11:30-12:15 is BREAK.
-MCA 2nd semester Thursday 12:15-01:15 has iOS theory.
-MCA 2nd semester Thursday 01:30-03:30 has Technical Seminar.
+------------------------------------------------------------
+7.3 BCA SEMESTER 5 - DIVISIONS A AND B
+------------------------------------------------------------
 
-MCA 2nd semester Friday 08:30-10:30 has Python practical.
-MCA 2nd semester Friday 10:30-11:30 has Elective theory.
-MCA 2nd semester Friday 11:30-12:15 is BREAK.
-MCA 2nd semester Friday 12:15-02:30 has Lab practice.
+Mr. Gaurang Pandya - Introduction to Web Application Development using
+ASP.NET Core.
+Ms. Pooja Patel - Fundamentals of Mobile Application Development (FMAD).
+Ms. Poonam Godhwani - Introduction to Generative Engine Optimization (GEO).
+Ms. Bhumika Desai - Introduction to Data Visualization.
+Mr. Amish Patel - Introduction to Deep Learning.
+Ms. Krishna Makwana - Introduction to Cloud Security.
+Ms. Tanvi Patel - Project.
+Ms. Swati Chauhan - Project.
 
-MCA 3rd semester Monday 08:30-09:30 has Flutter practical.
-MCA 3rd semester Monday 09:30-10:30 has Flutter practical.
-MCA 3rd semester Monday 10:30-11:30 has Flutter practical.
-MCA 3rd semester Monday 11:30-12:30 is BREAK.
-MCA 3rd semester Monday 12:30-01:30 has Data Analytics and Visualization theory.
-MCA 3rd semester Monday 01:30-02:30 has Content Management System using WordPress theory.
+Note: Both Ms. Tanvi Patel and Ms. Swati Chauhan are listed for Project.
+The supplied information does not clarify whether they supervise the same
+or separate project groups.
 
-MCA 3rd semester Tuesday 08:30-09:30 has Machine Learning theory.
-MCA 3rd semester Tuesday 09:30-10:30 has Project.
-MCA 3rd semester Tuesday 10:30-11:30 has Content Management System using WordPress theory.
-MCA 3rd semester Tuesday 11:30-12:30 is BREAK.
-MCA 3rd semester Tuesday 12:30-01:30 has Data Analytics and Visualization practical.
-MCA 3rd semester Tuesday 01:30-02:30 has Data Analytics and Visualization practical.
+------------------------------------------------------------
+7.4 MCA SEMESTER 1 - DIVISIONS A AND B
+------------------------------------------------------------
 
-MCA 3rd semester Wednesday 08:30-09:30 has Drone Technologies and Applications theory.
-MCA 3rd semester Wednesday 09:30-10:30 has Drone Technologies and Applications practical.
-MCA 3rd semester Wednesday 10:30-11:30 has Data Analytics and Visualization theory.
-MCA 3rd semester Wednesday 11:30-12:30 is BREAK.
-MCA 3rd semester Wednesday 12:30-01:30 has Flutter theory.
-MCA 3rd semester Wednesday 01:30-02:30 has Content Management System using WordPress theory.
+Dr. Ronak Patel - Object Oriented Programming (OOP) and Universal Human
+Values (UHV).
+Dr. Jitendra Upadhyay - Object Oriented Programming (OOP).
+Mr. Amish Patel - Relational Database Management Systems (RDBMS).
+Ms. Shivani Talaviya - Relational Database Management Systems (RDBMS).
+Ms. Krishna Makwana - RDBMS Practical sessions.
+Ms. Mubashshirahbanu Shekh - Full Stack Web Development using MERN.
+Ms. Rajeshri Chauhan - MERN Practical sessions.
+Mr. Zeel Rana - MERN Practical sessions.
+Mr. Yash Panchal - Mobile Application Development using Android (MAD).
 
-MCA 3rd semester Thursday 08:30-09:30 has Machine Learning theory.
-MCA 3rd semester Thursday 09:30-10:30 has Machine Learning practical.
-MCA 3rd semester Thursday 10:30-11:30 has Machine Learning practical.
-MCA 3rd semester Thursday 11:30-12:30 is BREAK.
-MCA 3rd semester Thursday 12:30-01:30 has Flutter theory.
-MCA 3rd semester Thursday 01:30-02:30 has Project.
+Note: Two faculty members are listed for RDBMS and two for MERN Practical
+sessions. Division/batch-specific allocations are not supplied.
 
-MCA 3rd semester Friday 08:30-09:30 has Machine Learning theory.
-MCA 3rd semester Friday 09:30-10:30 has Content Management System using WordPress practical.
-MCA 3rd semester Friday 10:30-11:30 has Content Management System using WordPress practical.
-MCA 3rd semester Friday 11:30-12:30 is BREAK.
-MCA 3rd semester Friday 12:30-01:30 has Flutter theory.
-MCA 3rd semester Friday 01:30-02:30 has Training and Placement.
+------------------------------------------------------------
+7.5 MCA SEMESTER 3 - DIVISIONS A AND B
+------------------------------------------------------------
 
-MCA 3rd semester Saturday has CIE/Project.
+Dr. Dharmendra Bhatti - Machine Learning (ML).
+Ms. Poonam Godhwani - Content Management System using WordPress (CMSW).
+Ms. Akisha Patel - Cross Platform Mobile Application Development using
+Flutter; Data Analytics and Visualization (DAV).
+Mr. Amish Patel - Drone Technologies and Applications.
+Ms. Bhumika Desai - Data Analytics and Visualization (DAV).
+Dr. Ronak Patel - Project.
+Mr. Yash Panchal - Machine Learning Practical sessions.
+Ms. Rajeshri Chauhan - Machine Learning Practical sessions; Training and
+Placement for MCA Semester 3, Division A.
+Mr. Zeel Rana - Training and Placement for MCA Semester 3, Division B.
+
+Important:
+- Ms. Akisha Patel and Ms. Bhumika Desai are both listed for DAV.
+- Mr. Yash Panchal and Ms. Rajeshri Chauhan are both listed for Machine
+  Learning Practical sessions.
+- Training and Placement, Division A: Ms. Rajeshri Chauhan.
+- Training and Placement, Division B: Mr. Zeel Rana.
+- Do not mix Division A and Division B assignments.
+
+============================================================
+8. MCA SEMESTER 2 TIMETABLE
+============================================================
+
+This timetable lists subjects and time slots only. It does not identify
+teachers. Do not use it to infer faculty assignments.
+
+MONDAY
+08:30-10:30 Laravel Practical
+10:30-11:30 iOS Theory
+11:30-12:15 Break
+12:15-01:15 Elective Theory
+01:30-02:30 ASP.NET Theory
+02:30-03:30 Laravel Theory
+
+TUESDAY
+08:30-10:30 Laravel Theory
+10:30-11:30 iOS Theory
+11:30-12:15 Break
+12:15-01:15 Python Theory
+01:30-02:30 ASP.NET Theory
+02:30-03:30 Laravel Theory
+
+WEDNESDAY
+08:30-10:30 iOS Practical
+10:30-11:30 ASP.NET Theory
+11:30-12:15 Break
+12:15-01:15 Python Theory
+01:30-03:30 Project Lab
+
+THURSDAY
+08:30-10:30 ASP.NET Practical
+10:30-11:30 Laravel Theory
+11:30-12:15 Break
+12:15-01:15 iOS Theory
+01:30-03:30 Technical Seminar
+
+FRIDAY
+08:30-10:30 Python Practical
+10:30-11:30 Elective Theory
+11:30-12:15 Break
+12:15-02:30 Lab Practice
+
+============================================================
+9. MCA SEMESTER 3 TIMETABLE
+============================================================
+
+This timetable lists subjects and time slots only. It does not identify
+teachers. Do not use it to infer faculty assignments.
+
+MONDAY
+08:30-09:30 Flutter Practical
+09:30-10:30 Flutter Practical
+10:30-11:30 Flutter Practical
+11:30-12:30 Break
+12:30-01:30 Data Analytics and Visualization Theory
+01:30-02:30 Content Management System using WordPress Theory
+
+TUESDAY
+08:30-09:30 Machine Learning Theory
+09:30-10:30 Project
+10:30-11:30 Content Management System using WordPress Theory
+11:30-12:30 Break
+12:30-01:30 Data Analytics and Visualization Practical
+01:30-02:30 Data Analytics and Visualization Practical
+
+WEDNESDAY
+08:30-09:30 Drone Technologies and Applications Theory
+09:30-10:30 Drone Technologies and Applications Practical
+10:30-11:30 Data Analytics and Visualization Theory
+11:30-12:30 Break
+12:30-01:30 Flutter Theory
+01:30-02:30 Content Management System using WordPress Theory
+
+THURSDAY
+08:30-09:30 Machine Learning Theory
+09:30-10:30 Machine Learning Practical
+10:30-11:30 Machine Learning Practical
+11:30-12:30 Break
+12:30-01:30 Flutter Theory
+01:30-02:30 Project
+
+FRIDAY
+08:30-09:30 Machine Learning Theory
+09:30-10:30 Content Management System using WordPress Practical
+10:30-11:30 Content Management System using WordPress Practical
+11:30-12:30 Break
+12:30-01:30 Flutter Theory
+01:30-02:30 Training and Placement
+
+SATURDAY
+CIE / Project
+
+============================================================
+10. EXAMPLE ANSWERS FOR FACULTY QUESTIONS
+============================================================
+
+Q: Which subject is taught by Amish Patel?
+
+A:
+- BCA Semester 5, Divisions A and B: Introduction to Deep Learning.
+- MCA Semester 1, Divisions A and B: Relational Database Management
+  Systems (RDBMS).
+- MCA Semester 3, Divisions A and B: Drone Technologies and Applications.
+
+Q: Which subject does Amish Patel teach in MCA Semester 3?
+
+A:
+Drone Technologies and Applications.
+
+Q: Which subject does Zeel Rana teach?
+
+A:
+- BCA Semester 3, Divisions A and B: Java Programming.
+- MCA Semester 1, Divisions A and B: MERN Practical sessions.
+- MCA Semester 3, Division B: Training and Placement.
+
+Q: Which subject does Zeel Rana teach in BCA Semester 3?
+
+A:
+Java Programming.
+
+Q: Who handles Training and Placement in MCA Semester 3 Division A?
+
+A:
+Ms. Rajeshri Chauhan.
+
+Q: Who handles Training and Placement in MCA Semester 3 Division B?
+
+A:
+Mr. Zeel Rana.
+
+Q: Who teaches Machine Learning in MCA Semester 3?
+
+A:
+Dr. Dharmendra Bhatti.
+
+Q: Who teaches Data Analytics and Visualization in MCA Semester 3?
+
+A:
+Ms. Akisha Patel and Ms. Bhumika Desai.
+
+Q: Who teaches Java Programming in BCA Semester 3?
+
+A:
+Mr. Zeel Rana.
+
+Q: Which subject does Ms. Poonam Godhwani teach in MCA Semester 3?
+
+A:
+Content Management System using WordPress (CMSW).
+
+============================================================
+11. DATA LIMITATIONS
+============================================================
+
+- Faculty assignments are supplied only for the programme/semester/division
+  combinations listed in Section 7.
+- No faculty assignments are supplied here for BCA Semester 2, 4, or 6;
+  MCA Semester 2 or 4; IMCA; MBA; or IMBA.
+- MCA Semester 2 and Semester 3 timetables do not identify teachers.
+- Do not create teacher-to-subject mappings for these timetables by guessing.
+- Where multiple faculty members are listed for one subject, retain all
+  names unless an updated official record clarifies the allocation.
+- Fees, approvals, facilities, and dates are supplied information and may
+  need confirmation against current official records.
+- For current or disputed information, direct students to SRIMCA or UTU.
+
+END OF KNOWLEDGE BASE

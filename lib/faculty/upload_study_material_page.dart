@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:srimca_ai/static_data.dart';
 
 class UploadStudyMaterialPage extends StatefulWidget {
   const UploadStudyMaterialPage({super.key});
@@ -108,7 +107,7 @@ class _UploadStudyMaterialPageState
             const SizedBox(height: 12),
 
             DropdownButtonFormField(
-              value: selectedType,
+              initialValue: selectedType,
               items: ['notes', 'syllabus', 'assignments']
                   .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                   .toList(),

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:srimca_ai/campus_navigation_screen.dart';
 import 'package:srimca_ai/visitor/visitor_theme.dart';
 
 /// Interactive inline campus map widget rendered directly inside chat messages.
 /// Displays OpenStreetMap tiles, location pin marker, zoom controls,
-/// and OpenStreetMap attribution in compliance with OSM tile policy.
+/// and a prominent "Navigate" button to open the full-screen Campus Navigation page.
 class CampusMapBubble extends StatefulWidget {
   final Map<String, dynamic> location;
 
@@ -47,6 +48,16 @@ class _CampusMapBubbleState extends State<CampusMapBubble> {
     _mapController.move(_mapController.camera.center, currentZoom - 1);
   }
 
+  void _openNavigation(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CampusNavigationScreen(
+          initialDestination: widget.location,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = widget.location['name'] as String? ?? 'Campus Location';
@@ -68,19 +79,36 @@ class _CampusMapBubbleState extends State<CampusMapBubble> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Colors.amber.shade300),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.info_outline, color: Colors.amber.shade800, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Coordinates for $name are currently pending official field survey. Interactive map pin is temporarily unavailable.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.amber.shade900,
-                  height: 1.3,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, color: Colors.amber.shade800, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Coordinates for $name are currently pending official field survey. Interactive map pin is temporarily unavailable.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.amber.shade900,
+                      height: 1.3,
+                    ),
+                  ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              onPressed: () => _openNavigation(context),
+              icon: const Icon(Icons.map, size: 16),
+              label: const Text('Open Campus Map'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: chatIndigo,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
           ],
@@ -172,7 +200,7 @@ class _CampusMapBubbleState extends State<CampusMapBubble> {
             ),
           ),
 
-          // Interactive Map Area
+          // Interactive Map Area (Tapping anywhere on map opens full navigation)
           SizedBox(
             height: 220,
             child: Stack(
@@ -201,7 +229,7 @@ class _CampusMapBubbleState extends State<CampusMapBubble> {
                           width: 48,
                           height: 48,
                           child: GestureDetector(
-                            onTap: () => _recenter(lat, lon),
+                            onTap: () => _openNavigation(context),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -244,6 +272,43 @@ class _CampusMapBubbleState extends State<CampusMapBubble> {
                       ],
                     ),
                   ],
+                ),
+
+                // Tap for Full Screen Hint Pill (Top Left)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: GestureDetector(
+                    onTap: () => _openNavigation(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.touch_app, size: 12, color: chatIndigo),
+                          SizedBox(width: 4),
+                          Text(
+                            'Tap to expand',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: chatIndigo,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
 
                 // Map Zoom Controls (Top Right)
@@ -291,17 +356,66 @@ class _CampusMapBubbleState extends State<CampusMapBubble> {
             ),
           ),
 
+          // Action Bar: Dedicated Navigate & Full-Screen Buttons
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Colors.grey.shade200)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openNavigation(context),
+                    icon: const Icon(Icons.directions, size: 18),
+                    label: const Text(
+                      'Navigate',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: chatIndigo,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: () => _openNavigation(context),
+                  icon: const Icon(Icons.fullscreen, color: chatIndigo),
+                  tooltip: 'Full-Screen Map',
+                  style: IconButton.styleFrom(
+                    backgroundColor: chatIndigo.withValues(alpha: 0.08),
+                    padding: const EdgeInsets.all(10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           // Footer info
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             color: Colors.grey.shade50,
             child: Row(
               children: [
-                Icon(Icons.touch_app_outlined, size: 14, color: Colors.grey.shade600),
+                Icon(Icons.touch_app_outlined, size: 13, color: Colors.grey.shade600),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Pinch or drag to explore Maliba Campus',
+                    'Tap map or Navigate for live turn-by-turn route',
                     style: TextStyle(
                       fontSize: 11,
                       color: Colors.grey.shade600,
@@ -310,7 +424,7 @@ class _CampusMapBubbleState extends State<CampusMapBubble> {
                   ),
                 ),
                 Text(
-                  '${lat.toStringAsFixed(5)}, ${lon.toStringAsFixed(5)}',
+                  '${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}',
                   style: TextStyle(
                     fontSize: 10,
                     fontFamily: 'monospace',

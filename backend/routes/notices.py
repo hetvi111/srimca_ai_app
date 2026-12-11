@@ -254,9 +254,11 @@ def update_notice(notice_id):
         return jsonify({'error': 'Failed to update notice'}), 500
 
 
-@notices_bp.route('/<notice_id>', methods=['DELETE'], endpoint='delete_notice')
+@notices_bp.route('/<notice_id>', methods=['DELETE'], endpoint='delete_notice', strict_slashes=False)
 @require_auth
 def delete_notice(notice_id):
+    if not notice_id or not ObjectId.is_valid(notice_id):
+        return jsonify({'error': 'Invalid notice ID format'}), 400
     """
     Delete (deactivate) a notice
     Requires authentication
@@ -268,11 +270,16 @@ def delete_notice(notice_id):
         result = notices_collection.update_one(
             {'_id': ObjectId(notice_id)},
             {'$set': {'is_active': False, 'deleted_at': datetime.utcnow()}}
+
         )
         
         if result.matched_count == 0:
             return jsonify({'error': 'Notice not found'}), 404
         
+        try:
+            get_collection(Collections.NOTIFICATIONS).delete_many({'$or': [{'related_id': str(notice_id)}, {'notice_id': str(notice_id)}]})
+        except Exception:
+            pass
         return jsonify({'message': 'Notice deleted successfully'}), 200
     
     except Exception as e:

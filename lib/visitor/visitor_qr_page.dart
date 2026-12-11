@@ -43,7 +43,7 @@ class _VisitorQRPageState extends State<VisitorQRPage> {
         });
       }
     } catch (e) {
-      print(e);
+      debugPrint(e.toString());
       setState(() => isGenerating = false);
     }
   }
@@ -81,7 +81,7 @@ class _VisitorQRPageState extends State<VisitorQRPage> {
         );
       }
     } catch (e) {
-      print(e);
+      debugPrint(e.toString());
     }
   }
 
@@ -118,7 +118,7 @@ class _VisitorQRPageState extends State<VisitorQRPage> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
               boxShadow: [
-                BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10),
+                BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10),
               ],
             ),
             child: QrImageView(

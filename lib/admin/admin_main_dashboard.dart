@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:srimca_ai/api_service.dart';
 import 'package:srimca_ai/login_register_screen.dart';
 import 'package:srimca_ai/admin/admin_dashboard_view.dart';
 import 'package:srimca_ai/admin/campus_navigation_management_view.dart';
@@ -224,7 +225,7 @@ class _AdminMainDashboardState extends State<AdminMainDashboard> {
         border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -414,7 +415,7 @@ class _AdminMainDashboardState extends State<AdminMainDashboard> {
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               itemCount: _navigationItems.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 4),
+              separatorBuilder: (_, _) => const SizedBox(height: 4),
               itemBuilder: (context, index) {
                 final item = _navigationItems[index];
                 final isSelected = _selectedIndex == item.index;
@@ -429,10 +430,10 @@ class _AdminMainDashboardState extends State<AdminMainDashboard> {
                     duration: const Duration(milliseconds: 150),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppTheme.buttonColor.withOpacity(0.18) : Colors.transparent,
+                      color: isSelected ? AppTheme.buttonColor.withValues(alpha: 0.18) : Colors.transparent,
                       borderRadius: BorderRadius.circular(10),
                       border: isSelected
-                          ? Border.all(color: AppTheme.buttonColor.withOpacity(0.5))
+                          ? Border.all(color: AppTheme.buttonColor.withValues(alpha: 0.5))
                           : Border.all(color: Colors.transparent),
                     ),
                     child: Row(
@@ -481,9 +482,9 @@ class _AdminMainDashboardState extends State<AdminMainDashboard> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.15),
+                  color: Colors.red.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.red.withOpacity(0.3)),
+                  border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
                 ),
                 child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -528,8 +529,7 @@ class _AdminMainDashboardState extends State<AdminMainDashboard> {
           ),
           ElevatedButton(
             onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.clear();
+              await AuthService.logout();
               if (context.mounted) {
                 Navigator.pushAndRemoveUntil(
                   context,

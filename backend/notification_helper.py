@@ -97,11 +97,16 @@ def create_notification(
                 if hasattr(firebase_module, 'send_push_notification'):
                     data_payload = {
                         'notification_id': notification_id,
+                        'notice_id': related_id or '',
                         'type': notification_type,
+                        'category': notification_type,
+                        'target_role': target_role,
                         'route': related_type or notification_type or 'notice',
-                        'related_type': related_type or '',
+                        'related_type': related_type or 'notice',
                         'related_id': related_id or '',
                         'priority': priority,
+                        'channel_id': 'srimca_heads_up_channel',
+                        'visibility': 'public',
                     }
                     firebase_module.send_push_notification(
                         title=title,
@@ -109,11 +114,13 @@ def create_notification(
                         target_role=target_role,
                         target_topics=target_topics,
                         priority=priority,
-                        data=data_payload
+                        data=data_payload,
+                        target_courses=target_courses,
+                        target_semesters=target_semesters
                     )
             except (ImportError, Exception) as e:
                 # Firebase not configured or error, skip push silently
-                pass
+                print(f"⚠️ Push notification dispatch warning: {e}")
         
         return notification_id
     except Exception as e:
@@ -129,7 +136,8 @@ def get_notifications_for_user(
     notification_type: str = None
 ):
     """
-    Get notifications filtered by user role, courses, semesters, and notification type
+    Get notifications filtered by user role, courses, semesters, and notification type.
+    Note: For 'admin', ALL notifications across the entire system are returned.
     
     Parameters:
     - user_role: Role of the user ('student', 'faculty', 'admin')
@@ -144,58 +152,80 @@ def get_notifications_for_user(
     try:
         notifications = get_collection(Collections.NOTIFICATIONS)
         
-        # Build query based on targeting rules
-        queries = []
-        
-        # Rule 1: Notifications for 'all' are visible to everyone
-        queries.append({'target_role': 'all'})
-        
-        # Rule 2: Role-specific notifications
+        # Rule: Admin sees ALL notifications across the whole institution!
         if user_role == 'admin':
-            # Admin sees notifications targeted to admin or all
-            queries.append({'target_role': 'admin'})
-        elif user_role == 'faculty':
-            # Faculty sees notifications targeted to faculty or all
-            queries.append({'target_role': 'faculty'})
-        elif user_role == 'student':
-            # Students see notifications targeted to them
-            # Need to check if notification is for 'student' OR for specific courses/semesters
-            
-            student_query = {
-                'target_role': 'student',
-                '$or': [
-                    {'target_courses': {'$size': 0}},  # No course restriction = all students
-                    {'target_courses': {'$in': user_courses or []}},  # Matches user's courses
-                ]
-            }
-            queries.append(student_query)
-            
-            # Also check semester-specific notifications
-            if user_semesters:
-                semester_query = {
-                    'target_role': 'student',
-                    'target_semesters': {'$in': user_semesters}
-                }
-                queries.append(semester_query)
-        
-        # Combine queries with OR
-        if queries:
-            final_query = {'$or': queries}
-        else:
             final_query = {}
+        else:
+            # Build query based on targeting rules
+            queries = []
+            
+            # Rule 1: Notifications for 'all' are visible to everyone
+            queries.append({'target_role': 'all'})
+            
+            # Rule 2: Role-specific notifications
+            if user_role == 'faculty':
+                # Faculty sees notifications targeted to faculty or all
+                queries.append({'target_role': 'faculty'})
+            elif user_role == 'student':
+                # Normalize user course and semester lists for matching
+                norm_courses = [str(c).strip() for c in (user_courses or []) if str(c).strip()]
+                norm_sems = [str(s).strip() for s in (user_semesters or []) if str(s).strip()]
+                # Also include variations (e.g. '3', 'sem3', 'Semester 3')
+                all_sem_variants = set(norm_sems)
+                for s in norm_sems:
+                    digits = ''.join(c for c in s if c.isdigit())
+                    if digits:
+                        all_sem_variants.add(digits)
+                        all_sem_variants.add(f"sem{digits}")
+                        all_sem_variants.add(f"Semester {digits}")
+                        all_sem_variants.add(f"Sem {digits}")
+
+                course_condition = {
+                    '$or': [
+                        {'target_courses': {'$size': 0}},
+                        {'target_courses': {'$exists': False}},
+                        {'target_courses': None},
+                        {'target_courses': {'$in': norm_courses}}
+                    ]
+                }
+                semester_condition = {
+                    '$or': [
+                        {'target_semesters': {'$size': 0}},
+                        {'target_semesters': {'$exists': False}},
+                        {'target_semesters': None},
+                        {'target_semesters': {'$in': list(all_sem_variants)}}
+                    ]
+                }
+                student_query = {
+                    'target_role': 'student',
+                    '$and': [course_condition, semester_condition]
+                }
+                queries.append(student_query)
+            
+            # Combine queries with OR
+            if queries:
+                final_query = {'$or': queries}
+            else:
+                final_query = {}
 
         # Apply notification type filter if provided
         if notification_type:
-            final_query = {'$and': [final_query, {'type': notification_type}]}
+            if final_query:
+                final_query = {'$and': [final_query, {'type': notification_type}]}
+            else:
+                final_query = {'type': notification_type}
         
         # Get notifications sorted by date (newest first)
         notification_list = list(notifications.find(final_query).sort('created_at', -1))
         
-        # Convert ObjectId to string
+        # Convert ObjectId and datetime to string
         for notif in notification_list:
             notif['_id'] = str(notif['_id'])
+            if 'created_at' in notif and hasattr(notif['created_at'], 'isoformat'):
+                notif['created_at'] = notif['created_at'].isoformat()
         
         return notification_list
     except Exception as e:
         print(f"Error getting notifications for user: {e}")
         return []
+

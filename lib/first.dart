@@ -44,7 +44,7 @@ class FirstScreen extends StatelessWidget {
                       'assets/images/logo.png',
                       height: 65,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      errorBuilder: (_, _, _) => const Icon(
                         Icons.school_rounded,
                         size: 50,
                         color: Colors.white,
@@ -69,7 +69,7 @@ class FirstScreen extends StatelessWidget {
                       child: Image.asset(
                         'assets/images/i1.png',
                         fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
+                        errorBuilder: (_, _, _) => const Icon(
                           Icons.smart_toy_rounded,
                           size: 140,
                           color: Colors.white,

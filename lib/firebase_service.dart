@@ -173,7 +173,7 @@ class FirebaseService {
       }
       
       final QuerySnapshot<Map<String, dynamic>> snapshot = await query.get();
-      return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
+      return snapshot.docs.map((doc) => doc.data()).toList();
     } catch (e) {
       return [];
     }
@@ -187,7 +187,7 @@ class FirebaseService {
           .orderBy('createdAt', descending: true)
           .limit(limit)
           .get();
-      return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
+      return snapshot.docs.map((doc) => doc.data()).toList();
     } catch (e) {
       return [];
     }
@@ -234,7 +234,7 @@ class FirebaseService {
           .orderBy('dueDate', descending: false)
           .limit(limit)
           .get();
-      return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
+      return snapshot.docs.map((doc) => doc.data()).toList();
     } catch (e) {
       return [];
     }
@@ -286,7 +286,7 @@ class FirebaseService {
             .get();
       }
       
-      return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
+      return snapshot.docs.map((doc) => doc.data()).toList();
     } catch (e) {
       return [];
     }
@@ -328,7 +328,7 @@ class FirebaseService {
           .orderBy('createdAt', descending: true)
           .limit(limit)
           .get();
-      return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).toList();
+      return snapshot.docs.map((doc) => doc.data()).toList();
     } catch (e) {
       return [];
     }

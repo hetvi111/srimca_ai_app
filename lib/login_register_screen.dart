@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:srimca_ai/static_data.dart';
 import 'package:srimca_ai/api_service.dart';
-import 'package:srimca_ai/firebase_service.dart';
 import 'package:srimca_ai/push_notification_service.dart';
 import 'package:srimca_ai/forgot_password_screen.dart';
 import 'package:srimca_ai/visitor/visitor_auth_layout.dart';
@@ -225,7 +223,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _selectedPurpose.isEmpty ? null : _selectedPurpose,
+              initialValue: _selectedPurpose.isEmpty ? null : _selectedPurpose,
               decoration: _visitorInputDecoration('Purpose of Visit'),
               items: _purposes
                   .map((p) => DropdownMenuItem(
@@ -330,7 +328,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
                 const SizedBox(height: 20),
 
                 DropdownButtonFormField<String>(
-                  value: _selectedRole,
+                  initialValue: _selectedRole,
                   dropdownColor: const Color(0xFF2D2A47),
                   isExpanded: true,
                   style: const TextStyle(color: Colors.white),
@@ -453,7 +451,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
                 const SizedBox(height: 20),
 
                 DropdownButtonFormField<String>(
-                  value: _selectedRole,
+                  initialValue: _selectedRole,
                   dropdownColor: const Color(0xFF2D2A47),
                   isExpanded: true,
                   style: const TextStyle(color: Colors.white),
@@ -510,7 +508,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
 
                   // Semester
                   DropdownButtonFormField<String>(
-                    value: _selectedSemester.isEmpty ? null : _selectedSemester,
+                    initialValue: _selectedSemester.isEmpty ? null : _selectedSemester,
                     dropdownColor: const Color(0xFF2D2A47),
                     isExpanded: true,
                     style: const TextStyle(color: Colors.white),
@@ -527,7 +525,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
 
                   // Department
                   DropdownButtonFormField<String>(
-                    value: _selectedDepartment.isEmpty ? null : _selectedDepartment,
+                    initialValue: _selectedDepartment.isEmpty ? null : _selectedDepartment,
                     dropdownColor: const Color(0xFF2D2A47),
                     isExpanded: true,
                     style: const TextStyle(color: Colors.white),
@@ -547,7 +545,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
                 if (_isVisitor) ...[
                   // Purpose of Visit
                   DropdownButtonFormField<String>(
-                    value: _selectedPurpose.isEmpty ? null : _selectedPurpose,
+                    initialValue: _selectedPurpose.isEmpty ? null : _selectedPurpose,
                     dropdownColor: const Color(0xFF2D2A47),
                     isExpanded: true,
                     style: const TextStyle(color: Colors.white),
@@ -567,7 +565,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
                 if (_selectedRole.toLowerCase() == 'faculty') ...[
                   // Department
                   DropdownButtonFormField<String>(
-                    value: _selectedDepartment.isEmpty ? null : _selectedDepartment,
+                    initialValue: _selectedDepartment.isEmpty ? null : _selectedDepartment,
                     dropdownColor: const Color(0xFF2D2A47),
                     isExpanded: true,
                     style: const TextStyle(color: Colors.white),
@@ -655,13 +653,18 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
 
   // ================= API LOGIN (PYTHON + MONGODB) =================
   Future<void> _apiLogin() async {
-    final email = _emailController.text.trim().toLowerCase();
+    String email = _emailController.text.trim().toLowerCase();
     final password = _passwordController.text.trim();
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please enter email and password")),
       );
       return;
+    }
+    // If user enters enrollment number (e.g. 202504104610006) without domain,
+    // normalize to student institutional email so it authenticates seamlessly.
+    if (!email.contains('@') && RegExp(r'^\d+$').hasMatch(email)) {
+      email = '$email@srimca.edu';
     }
     if (!mounted) return;
     final navigator = Navigator.of(context);
@@ -692,19 +695,19 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
           await AuthService.saveToken(token);
         }
         await AuthService.saveUser(user);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Login Successful!")),
         );
         await Future.delayed(const Duration(milliseconds: 300));
         final String role = (user['role'] as String? ?? '').toLowerCase();
-        // Subscribe this device to role-based FCM topics for push notifications.
+        // Register device token on backend & subscribe to role, course, and semester FCM topics
         try {
-          if (role.isNotEmpty) {
-            await PushNotificationService.subscribeToRoleTopics(role);
-          }
+          await PushNotificationService.onUserAuthenticated(user);
         } catch (e) {
-          debugPrint('FCM topic subscription failed: $e');
+          debugPrint('FCM topic sync failed: $e');
         }
+        if (!mounted) return;
         switch (role) {
           case 'admin':
             Navigator.pushReplacementNamed(context, '/admin');
@@ -947,6 +950,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
       if (user != null) {
         await AuthService.saveUser(user);
       }
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result['message'] ?? 'Registration successful! Logging in...')),
@@ -955,12 +959,11 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen>
       if (user != null) {
         final String role = (user['role'] as String? ?? _selectedRole).toLowerCase();
         try {
-          if (role.isNotEmpty) {
-            await PushNotificationService.subscribeToRoleTopics(role);
-          }
+          await PushNotificationService.onUserAuthenticated(user);
         } catch (e) {
-          debugPrint('FCM topic subscription failed: $e');
+          debugPrint('FCM topic registration failed: $e');
         }
+        if (!mounted) return;
 
         switch (role) {
           case 'admin':

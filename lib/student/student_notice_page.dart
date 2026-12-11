@@ -35,7 +35,7 @@ class _StudentNoticePageState extends State<StudentNoticePage> {
         });
       }
     } catch (e) {
-      print('Error loading notices: $e');
+      debugPrint('Error loading notices: $e');
       if (mounted) {
         setState(() {
           notices = [
@@ -122,7 +122,7 @@ class _StudentNoticePageState extends State<StudentNoticePage> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -135,7 +135,7 @@ class _StudentNoticePageState extends State<StudentNoticePage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: _getPriorityColor(priority).withOpacity(0.1),
+              color: _getPriorityColor(priority).withValues(alpha: 0.1),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(16),
                 topRight: Radius.circular(16),
@@ -146,7 +146,7 @@ class _StudentNoticePageState extends State<StudentNoticePage> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: _getPriorityColor(priority).withOpacity(0.2),
+                    color: _getPriorityColor(priority).withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(

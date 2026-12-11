@@ -156,7 +156,7 @@ class _VisitorRegistrationPageState extends State<VisitorRegistrationPage> {
                           const SizedBox(width: 16),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _visitorType,
+                              initialValue: _visitorType,
                               decoration: _decoration('Visitor Type'),
                               items: _visitorTypes
                                   .map((t) => DropdownMenuItem(
@@ -176,7 +176,7 @@ class _VisitorRegistrationPageState extends State<VisitorRegistrationPage> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _selectedPurpose,
+                              initialValue: _selectedPurpose,
                               decoration: _decoration('Purpose of Visit'),
                               items: _purposes
                                   .map((p) => DropdownMenuItem(value: p, child: Text(p)))
@@ -189,7 +189,7 @@ class _VisitorRegistrationPageState extends State<VisitorRegistrationPage> {
                           const SizedBox(width: 16),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: _selectedDepartment,
+                              initialValue: _selectedDepartment,
                               decoration: _decoration('Department To Visit'),
                               items: _departments.entries
                                   .map((e) => DropdownMenuItem(
@@ -238,7 +238,7 @@ class _VisitorRegistrationPageState extends State<VisitorRegistrationPage> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: _selectedPurpose,
+                      initialValue: _selectedPurpose,
                       decoration: _decoration('Purpose of Visit'),
                       items: _purposes
                           .map((p) => DropdownMenuItem(value: p, child: Text(p)))

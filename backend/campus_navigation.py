@@ -26,6 +26,18 @@ except ImportError:
 # Base OpenStreetMap campus coordinates: 21.06769° N, 73.13118° E
 VERIFIED_DEFAULT_LOCATIONS: List[Dict[str, Any]] = [
     {
+        "name": "College Building (SRIMCA)",
+        "latitude": 21.06780,
+        "longitude": 73.13140,
+        "description": "SRIMCA Main Academic Building housing classrooms, computer laboratories, seminar halls, director office, faculty cabins, and the central library.",
+        "aliases": ["college building", "srimca building", "main building", "academic building", "college", "srimca", "mca building", "srimca college", "srimca campus"],
+        "building": "SRIMCA Main Academic Building",
+        "floor": "Ground to 3rd Floor",
+        "room": "Main Academic Complex",
+        "category": "academic",
+        "coordinates_verified": True
+    },
+    {
         "name": "Library",
         "latitude": 21.06785,
         "longitude": 73.13145,
@@ -465,17 +477,12 @@ def _build_not_found_response(question: str) -> Tuple[bool, Dict[str, Any]]:
 
 def seed_default_campus_locations(force: bool = False) -> int:
     """
-    Seed verified default campus locations into MongoDB if the collection is empty.
-    Avoids duplicate records by checking existence.
+    Seed verified default campus locations into MongoDB if missing.
+    Avoids duplicate records by checking existence for each location.
     Returns the number of documents inserted.
     """
     try:
         col = get_collection(Collections.CAMPUS_LOCATIONS)
-        current_count = col.count_documents({})
-        if current_count > 0 and not force:
-            print(f"[CampusNav] campus_locations collection already has {current_count} documents. Skipping seed.")
-            return 0
-
         inserted_count = 0
         for loc_data in VERIFIED_DEFAULT_LOCATIONS:
             # Check by unique name
@@ -496,7 +503,10 @@ def seed_default_campus_locations(force: bool = False) -> int:
                 col.insert_one(doc)
                 inserted_count += 1
 
-        print(f"[CampusNav] Successfully seeded {inserted_count} verified campus locations.")
+        if inserted_count > 0:
+            print(f"[CampusNav] Successfully seeded {inserted_count} new verified campus locations.")
+        else:
+            print("[CampusNav] All verified campus locations are already up to date in MongoDB.")
         return inserted_count
     except Exception as e:
         print(f"[CampusNav] Seeding notice: MongoDB unavailable or error: {e}")

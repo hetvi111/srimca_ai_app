@@ -175,7 +175,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
               decoration: const InputDecoration(labelText: "Email"),
             ),
             DropdownButtonFormField(
-              value: role,
+              initialValue: role,
               items: ["Admin", "Faculty", "Student"]
                   .map((r) => DropdownMenuItem(value: r, child: Text(r)))
                   .toList(),
@@ -254,7 +254,7 @@ class _UserManagementPageState extends State<UserManagementPage> {
                 Expanded(
                   flex: 1,
                   child: DropdownButtonFormField(
-                    value: selectedRole,
+                    initialValue: selectedRole,
                     items: ["All", "Admin", "Faculty", "Student"]
                         .map((r) => DropdownMenuItem(value: r, child: Text(r)))
                         .toList(),

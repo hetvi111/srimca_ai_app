@@ -189,7 +189,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? color.withOpacity(0.12) : Colors.white,
+          color: isSelected ? color.withValues(alpha: 0.12) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? color : Colors.grey[200]!,
@@ -197,7 +197,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
@@ -209,7 +209,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.15),
+                color: color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(icon, color: color, size: 20),
@@ -387,7 +387,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: displayList.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final pass = displayList[index];
         return _buildPassCard(pass);
@@ -435,7 +435,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
         border: Border.all(color: Colors.grey[200]!),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -449,7 +449,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
             children: [
               CircleAvatar(
                 radius: 22,
-                backgroundColor: statusColor.withOpacity(0.12),
+                backgroundColor: statusColor.withValues(alpha: 0.12),
                 child: Text(
                   name.isNotEmpty ? name[0].toUpperCase() : 'V',
                   style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 18),
@@ -479,7 +479,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
                           decoration: BoxDecoration(
                             color: statusBg,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: statusColor.withOpacity(0.3)),
+                            border: Border.all(color: statusColor.withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -985,7 +985,7 @@ class _VisitorPassApprovalViewState extends State<VisitorPassApprovalView> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.grey[300]!),
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10),
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10),
                     ],
                   ),
                   child: QrImageView(

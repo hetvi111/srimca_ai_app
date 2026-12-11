@@ -227,7 +227,7 @@ class _CampusNavigationManagementViewState extends State<CampusNavigationManagem
       clipBehavior: Clip.antiAlias,
       child: ListView.separated(
         itemCount: _locations.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, index) {
           final loc = _locations[index];
           final id = loc['_id']?.toString() ?? '';
@@ -485,7 +485,7 @@ class _CampusNavigationManagementViewState extends State<CampusNavigationManagem
       barrierDismissible: false,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogCtx, setDialogState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(isEdit ? 'Edit Campus Location' : 'Add Campus Location'),
@@ -508,7 +508,7 @@ class _CampusNavigationManagementViewState extends State<CampusNavigationManagem
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: category,
+                              initialValue: category,
                               decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'academic', child: Text('Academic')),
@@ -592,7 +592,7 @@ class _CampusNavigationManagementViewState extends State<CampusNavigationManagem
                         title: const Text('Coordinates Verified by Field Survey', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                         subtitle: const Text('Only enable after GPS survey confirmation', style: TextStyle(fontSize: 11)),
                         value: verified,
-                        activeColor: kAdminAccent,
+                        activeThumbColor: kAdminAccent,
                         onChanged: (val) => setDialogState(() => verified = val),
                       ),
                     ],
@@ -634,6 +634,7 @@ class _CampusNavigationManagementViewState extends State<CampusNavigationManagem
                     if (isEdit) {
                       final id = location['_id']?.toString() ?? '';
                       final res = await ApiService.updateCampusLocation(id, payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchLocations();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -646,6 +647,7 @@ class _CampusNavigationManagementViewState extends State<CampusNavigationManagem
                       }
                     } else {
                       final res = await ApiService.createCampusLocation(payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchLocations();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -684,6 +686,7 @@ class _CampusNavigationManagementViewState extends State<CampusNavigationManagem
             onPressed: () async {
               Navigator.pop(ctx);
               final success = await ApiService.deleteCampusLocation(id);
+              if (!mounted) return;
               if (success) {
                 _fetchLocations();
                 ScaffoldMessenger.of(context).showSnackBar(

@@ -65,7 +65,7 @@ class _VisitorHomeScreenState extends State<VisitorHomeScreen> {
   }
 
   Future<void> _logout() async {
-    await AuthService.clearAuth();
+    await AuthService.logout();
     if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
   }

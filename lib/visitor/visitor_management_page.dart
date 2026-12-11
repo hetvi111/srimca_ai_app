@@ -80,26 +80,6 @@ Future<void> _loadVisitors() async {
     }
   }
 
-  Future<void> _updateVisitorStatus(String visitorId, String newStatus) async {
-    final success = await ApiService.updateVisitorStatus(visitorId, newStatus);
-    if (success) {
-      setState(() {
-        final index = visitors.indexWhere((v) => v.id == visitorId);
-        if (index != -1) {
-          visitors[index] = Visitor(
-            id: visitors[index].id,
-            name: visitors[index].name,
-            email: visitors[index].email,
-            phone: visitors[index].phone,
-            visitPurpose: visitors[index].visitPurpose,
-            visitDate: visitors[index].visitDate,
-            status: newStatus,
-          );
-        }
-      });
-    }
-  }
-
   String searchQuery = "";
 
   List<Visitor> get filteredVisitors {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:srimca_ai/static_data.dart';
 
 class EditProfilePage extends StatefulWidget {
   final String userId;
@@ -62,21 +61,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
     try {
       // Mock save profile (no backend)
       await Future.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Profile updated successfully'))
       );
 
-      if (mounted) {
-        Navigator.pop(context);
-      }
+      Navigator.pop(context);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'))
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'))
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isSaving = false);
+      }
     }
-
-    setState(() => isSaving = false);
   }
 
   @override

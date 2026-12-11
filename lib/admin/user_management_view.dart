@@ -201,8 +201,8 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
       clipBehavior: Clip.antiAlias,
       child: ListView.separated(
         itemCount: _users.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (context, i) {
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (itemCtx, i) {
           final user = _users[i];
           final id = user['_id']?.toString() ?? '';
           final name = user['name']?.toString() ?? 'User';
@@ -299,6 +299,7 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
                   ),
                   onPressed: () async {
                     final success = await ApiService.toggleAdminUserStatus(id);
+                    if (!mounted) return;
                     if (success) {
                       _fetchUsers();
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -412,7 +413,7 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
       barrierDismissible: false,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogCtx, setDialogState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(isEdit ? 'Edit Account Permissions' : 'Create User Account'),
@@ -443,7 +444,7 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: role,
+                              initialValue: role,
                               decoration: const InputDecoration(labelText: 'Assigned Role', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'student', child: Text('Student')),
@@ -512,7 +513,7 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
                         SwitchListTile(
                           title: const Text('Account Active', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                           value: isActive,
-                          activeColor: Colors.green,
+                          activeThumbColor: Colors.green,
                           onChanged: (val) => setDialogState(() => isActive = val),
                         ),
                       ],
@@ -558,6 +559,7 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
                     if (isEdit) {
                       final id = user['_id']?.toString() ?? '';
                       final res = await ApiService.updateAdminUserAccount(id, payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchUsers();
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Account updated')));
@@ -568,6 +570,7 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
                       }
                     } else {
                       final res = await ApiService.createAdminUserAccount(payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchUsers();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -603,6 +606,7 @@ class _AdminUserManagementViewState extends State<AdminUserManagementView> {
             onPressed: () async {
               Navigator.pop(ctx);
               final success = await ApiService.deleteAdminUserAccount(id);
+              if (!mounted) return;
               if (success) {
                 _fetchUsers();
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('User deleted')));

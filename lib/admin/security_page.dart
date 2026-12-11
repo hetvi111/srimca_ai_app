@@ -241,11 +241,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SnackBar(content: Text("Settings saved successfully!")),
                 );
               },
-              child: const Text("Save Settings"),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF1E40AF),
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
+              child: const Text("Save Settings"),
             ),
 
             const SizedBox(height: 20),

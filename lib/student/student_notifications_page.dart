@@ -10,10 +10,14 @@ const Color lightGrey = Color(0xFFF5F5F5);
 
 class StudentNotificationsPage extends StatefulWidget {
   final String userId;
+  final String? initialNoticeId;
+  final Map<String, dynamic>? initialNoticeData;
   
   const StudentNotificationsPage({
     super.key,
     required this.userId,
+    this.initialNoticeId,
+    this.initialNoticeData,
   });
 
   @override
@@ -24,11 +28,41 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
   List<dynamic> notifications = [];
   bool isLoading = true;
   String selectedFilter = 'all'; // 'all', 'exam', 'notice', 'event'
+  bool _hasOpenedInitialNotice = false;
 
   @override
   void initState() {
     super.initState();
     _loadNotifications();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _checkAndOpenInitialNotice();
+  }
+
+  void _checkAndOpenInitialNotice() {
+    if (_hasOpenedInitialNotice) return;
+
+    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final noticeData = widget.initialNoticeData ?? args;
+
+    if (noticeData != null && (noticeData['title'] != null || noticeData['message'] != null)) {
+      _hasOpenedInitialNotice = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final title = noticeData['title']?.toString() ?? 'College Notice';
+        final message = noticeData['message']?.toString() ??
+            noticeData['content']?.toString() ??
+            '';
+        final type = noticeData['type']?.toString() ??
+            noticeData['category']?.toString() ??
+            'notice';
+        if (mounted) {
+          _showNotificationDetails(title, message, type);
+        }
+      });
+    }
   }
 
   Future<void> _loadNotifications() async {
@@ -46,9 +80,32 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
           notifications = notifs;
           isLoading = false;
         });
+
+        // If an initial notice ID was targeted but no direct payload was shown, find it in the list
+        if (!_hasOpenedInitialNotice) {
+          final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+          final targetId = widget.initialNoticeId ?? args?['noticeId'] ?? args?['notice_id'] ?? args?['related_id'];
+          if (targetId != null && targetId.toString().isNotEmpty) {
+            for (final n in notifs) {
+              final nid = (n['_id'] ?? n['id'] ?? n['related_id'])?.toString();
+              if (nid == targetId.toString()) {
+                _hasOpenedInitialNotice = true;
+                final title = n['title']?.toString() ?? 'College Notice';
+                final msg = n['message']?.toString() ?? n['content']?.toString() ?? '';
+                final type = n['type']?.toString() ?? 'notice';
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    _showNotificationDetails(title, msg, type);
+                  }
+                });
+                break;
+              }
+            }
+          }
+        }
       }
     } catch (e) {
-      print('Error loading notifications: $e');
+      debugPrint('Error loading notifications: $e');
       // Show demo data when API fails
       if (mounted) {
         final demo = _getDemoNotifications();
@@ -230,17 +287,103 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_active_outlined),
-            tooltip: 'Send Test Notification',
-            onPressed: () async {
-              await PushNotificationService.showTestNotification();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('🔔 Test notification sent to device tray!'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
+            tooltip: 'Test Heads-Up & Lock-Screen Alerts',
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                builder: (ctx) {
+                  return Container(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Test Heads-Up & Lock-Screen Notifications',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Pops down on active screen (heads-up banner) and displays on your device lock-screen.',
+                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 16),
+                        ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          tileColor: Colors.blue.shade50,
+                          leading: const Icon(Icons.campaign, color: Colors.blue),
+                          title: const Text('Test Notice Notification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                          subtitle: const Text('Heads-Up Banner + Public Lock-Screen', style: TextStyle(fontSize: 11)),
+                          onTap: () async {
+                            Navigator.pop(ctx);
+                            await PushNotificationService.showTestNotification(category: 'notice', role: 'student');
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('📢 Heads-Up Notice alert sent! Check overlay & lock screen.'),
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: Colors.blue,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          tileColor: Colors.amber.shade50,
+                          leading: const Icon(Icons.event_available, color: Colors.amber),
+                          title: const Text('Test Campus Event Notification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                          subtitle: const Text('Heads-Up Banner + Public Lock-Screen', style: TextStyle(fontSize: 11)),
+                          onTap: () async {
+                            Navigator.pop(ctx);
+                            await PushNotificationService.showTestNotification(category: 'event', role: 'student');
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('🎉 Heads-Up Event alert sent! Check overlay & lock screen.'),
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: Colors.amber,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          tileColor: Colors.deepPurple.shade50,
+                          leading: const Icon(Icons.cloud_upload_rounded, color: Colors.deepPurple),
+                          title: const Text('Live Server FCM Push Notification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                          subtitle: const Text('Dispatches real FCM push from Firebase backend server', style: TextStyle(fontSize: 11)),
+                          onTap: () async {
+                            Navigator.pop(ctx);
+                            final sent = await ApiService.sendTestPushNotification(
+                              title: '🚀 SRIMCA Live FCM Push Notification',
+                              body: 'Real-time push notification delivered via Firebase Cloud Messaging.',
+                              targetRole: 'student',
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(sent
+                                      ? '🚀 Live FCM push notification dispatched from server!'
+                                      : '⚠️ Server push request completed (check connection).'),
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: sent ? Colors.deepPurple : Colors.orange,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
             },
           ),
           if (unreadCount > 0)
@@ -348,12 +491,12 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
         color: isRead ? lightGrey : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: isRead ? null : Border.all(
-          color: _getNotificationColor(type).withOpacity(0.5),
+          color: _getNotificationColor(type).withValues(alpha: 0.5),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
           ),
         ],
@@ -382,7 +525,7 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: _getNotificationColor(type).withOpacity(0.1),
+                    color: _getNotificationColor(type).withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -483,7 +626,7 @@ class _StudentNotificationsPageState extends State<StudentNotificationsPage> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: _getNotificationColor(type).withOpacity(0.1),
+                      color: _getNotificationColor(type).withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(

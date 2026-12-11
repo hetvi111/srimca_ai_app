@@ -244,6 +244,7 @@ class _DatabaseManagementPageState extends State<DatabaseManagementPage> {
 
   Future<void> _optimizeDatabase() async {
     final success = await ApiService.optimizeDatabase();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(success ? "Database optimization completed!" : "Database optimization failed")),
     );
@@ -251,6 +252,7 @@ class _DatabaseManagementPageState extends State<DatabaseManagementPage> {
 
   Future<void> _clearCache() async {
     final success = await ApiService.clearDatabaseCache();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(success ? "Cache cleared successfully!" : "Cache clear failed")),
     );

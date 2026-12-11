@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:srimca_ai/api_service.dart' show AuthService;
 import 'package:srimca_ai/edit_profile_page.dart';
 import 'package:srimca_ai/admin/security_profile.dart';
@@ -83,7 +82,7 @@ class _FacultyProfilePageState extends State<FacultyProfilePage> {
         isLoading = false;
       });
     } catch (e) {
-      print('Error loading profile: $e');
+      debugPrint('Error loading profile: $e');
       setState(() => isLoading = false);
     }
   }
@@ -108,7 +107,7 @@ class _FacultyProfilePageState extends State<FacultyProfilePage> {
     );
 
     if (confirmed == true && mounted) {
-      await AuthService.clearAuth();
+      await AuthService.logout();
       
       if (mounted) {
         Navigator.pushNamedAndRemoveUntil(
@@ -144,7 +143,7 @@ class _FacultyProfilePageState extends State<FacultyProfilePage> {
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                       )
                     ],
@@ -186,7 +185,7 @@ class _FacultyProfilePageState extends State<FacultyProfilePage> {
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                       )
                     ],
@@ -354,7 +353,7 @@ class _FacultyProfilePageState extends State<FacultyProfilePage> {
       borderRadius: BorderRadius.circular(14),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.05),
+          color: Colors.black.withValues(alpha: 0.05),
           blurRadius: 10,
         )
       ],

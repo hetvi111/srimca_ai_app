@@ -171,6 +171,11 @@ def initialize_indexes():
     # Users collection indexes
     db[Collections.USERS].create_index('email', unique=True)
     db[Collections.USERS].create_index('role')
+    try:
+        db[Collections.USERS].create_index('fcm_token')
+        db[Collections.USERS].create_index('fcm_tokens.token')
+    except Exception as e:
+        print(f"Notice creating fcm indexes: {e}")
     
     # Notices collection indexes
     db[Collections.NOTICES].create_index('created_at')

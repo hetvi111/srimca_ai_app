@@ -90,9 +90,19 @@ def get_my_notifications():
         user_semesters = []
         
         if user_doc and user_role == 'student':
-            profile = user_doc.get('profile', {})
-            course = profile.get('course', '')
-            semester = profile.get('semester', '')
+            profile = user_doc.get('profile', {}) or {}
+            course = (
+                user_doc.get('department') or
+                user_doc.get('course') or
+                profile.get('course') or
+                profile.get('department') or
+                ''
+            ).strip()
+            semester = (
+                user_doc.get('semester') or
+                profile.get('semester') or
+                ''
+            ).strip()
             if course:
                 user_courses = [course]
             if semester:
@@ -110,11 +120,11 @@ def get_my_notifications():
             notification_type=notification_type
         )
 
-        # Faculty should see notice notifications (whether posted by admin or faculty).
+        # Faculty sees notices, events, and general campus updates
         if user_role == 'faculty':
             notifications = [
                 n for n in notifications
-                if n.get('type') == 'notice'
+                if n.get('type') in ['notice', 'event', 'exam', 'announcement'] or n.get('target_role') in ['faculty', 'all']
             ]
         
         return jsonify({
@@ -162,9 +172,19 @@ def get_my_unread_count():
         user_semesters = []
         
         if user_doc and user_role == 'student':
-            profile = user_doc.get('profile', {})
-            course = profile.get('course', '')
-            semester = profile.get('semester', '')
+            profile = user_doc.get('profile', {}) or {}
+            course = (
+                user_doc.get('department') or
+                user_doc.get('course') or
+                profile.get('course') or
+                profile.get('department') or
+                ''
+            ).strip()
+            semester = (
+                user_doc.get('semester') or
+                profile.get('semester') or
+                ''
+            ).strip()
             if course:
                 user_courses = [course]
             if semester:
@@ -314,42 +334,144 @@ def delete_notification(notification_id):
 @require_auth
 def save_fcm_token():
     """
-    Save or update FCM device token for logged in user
+    Save or update FCM device token for logged in user.
+    Supports multiple devices per user and disassociates the token from previous accounts.
     """
     try:
         user_id = request.user.get('user_id')
         data = request.get_json() or {}
-        fcm_token = data.get('fcm_token')
+        fcm_token = (data.get('fcm_token') or '').strip()
+        device_type = (data.get('device_type') or 'android').strip().lower()
         
         if not fcm_token:
             return jsonify({'error': 'fcm_token is required'}), 400
             
         users_collection = get_collection(Collections.USERS)
+
+        # 1. Disassociate this device token from any other user account
+        # Prevents leaking notifications across users if a device changes owners
+        users_collection.update_many(
+            {'_id': {'$ne': ObjectId(user_id)}},
+            {
+                '$pull': {
+                    'fcm_tokens': {'token': fcm_token}
+                }
+            }
+        )
+        users_collection.update_many(
+            {'_id': {'$ne': ObjectId(user_id)}, 'fcm_token': fcm_token},
+            {'$unset': {'fcm_token': ''}}
+        )
+
+        # 2. Add or update token in current user's record
+        # Remove old instance of token in array to avoid duplicates
         users_collection.update_one(
             {'_id': ObjectId(user_id)},
-            {'$set': {'fcm_token': fcm_token, 'updated_at': datetime.utcnow()}}
+            {
+                '$pull': {
+                    'fcm_tokens': {'token': fcm_token}
+                }
+            }
+        )
+
+        token_record = {
+            'token': fcm_token,
+            'device_type': device_type,
+            'updated_at': datetime.utcnow()
+        }
+
+        users_collection.update_one(
+            {'_id': ObjectId(user_id)},
+            {
+                '$set': {
+                    'fcm_token': fcm_token,
+                    'updated_at': datetime.utcnow()
+                },
+                '$push': {
+                    'fcm_tokens': token_record
+                }
+            }
         )
         
-        return jsonify({'message': 'FCM token saved successfully'}), 200
+        return jsonify({
+            'message': 'FCM token saved successfully',
+            'multi_device': True
+        }), 200
     except Exception as e:
         print(f"Save FCM token error: {e}")
         return jsonify({'error': 'Failed to save FCM token'}), 500
 
 
-@notifications_bp.route('/notifications/test-push', methods=['POST'], endpoint='test_push_notification')
+@notifications_bp.route('/notifications/remove-fcm-token', methods=['POST'], endpoint='remove_fcm_token')
 @require_auth
+def remove_fcm_token():
+    """
+    Remove or deactivate FCM device token on user logout
+    """
+    try:
+        user_id = request.user.get('user_id')
+        data = request.get_json() or {}
+        fcm_token = (data.get('fcm_token') or '').strip()
+
+        users_collection = get_collection(Collections.USERS)
+
+        if fcm_token:
+            users_collection.update_one(
+                {'_id': ObjectId(user_id)},
+                {
+                    '$pull': {'fcm_tokens': {'token': fcm_token}}
+                }
+            )
+            # If the primary fcm_token matched, clear or update it
+            user = users_collection.find_one({'_id': ObjectId(user_id)})
+            if user and user.get('fcm_token') == fcm_token:
+                remaining_tokens = [
+                    t['token'] for t in user.get('fcm_tokens', []) if isinstance(t, dict) and t.get('token')
+                ]
+                new_primary = remaining_tokens[0] if remaining_tokens else ''
+                users_collection.update_one(
+                    {'_id': ObjectId(user_id)},
+                    {'$set': {'fcm_token': new_primary}}
+                )
+        else:
+            # Clear all tokens for this user if no specific token was passed
+            users_collection.update_one(
+                {'_id': ObjectId(user_id)},
+                {
+                    '$unset': {'fcm_token': ''},
+                    '$set': {'fcm_tokens': []}
+                }
+            )
+
+        return jsonify({'message': 'FCM device token removed successfully'}), 200
+    except Exception as e:
+        print(f"Remove FCM token error: {e}")
+        return jsonify({'error': 'Failed to remove FCM token'}), 500
+
+
+@notifications_bp.route('/notifications/test-push', methods=['POST'], endpoint='test_push_notification')
 def test_push_notification():
     """
-    Send a test FCM push notification
+    Send a test FCM push notification with role and course targeting
     """
     try:
         data = request.get_json() or {}
         title = data.get('title', 'SRIMCA AI Test Notification')
         body = data.get('body', 'Smart notification delivery test for exams, notices, and events.')
         target_role = data.get('target_role', 'all')
+        target_courses = data.get('target_courses', [])
+        target_semesters = data.get('target_semesters', [])
         
         from firebase import send_push_notification
-        success = send_push_notification(title, body, target_role=target_role, data={'type': 'test'})
+        custom_data = data.get('data') or {'type': 'test', 'route': 'notice'}
+        success = send_push_notification(
+            title=title,
+            body=body,
+            target_role=target_role,
+            target_courses=target_courses,
+            target_semesters=target_semesters,
+            data=custom_data
+        )
         
         return jsonify({
             'message': 'Test push notification processing completed',

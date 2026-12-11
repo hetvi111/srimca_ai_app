@@ -1,6 +1,8 @@
+// ignore_for_file: file_names
 import 'package:flutter/material.dart';
 import 'package:srimca_ai/api_service.dart';
 import 'package:srimca_ai/chat_screen.dart';
+import 'package:srimca_ai/campus_navigation_screen.dart';
 
 // Brand & Theme Colors
 const Color vNavyDark = Color(0xFF001F3F);
@@ -192,7 +194,7 @@ class _VisitorHomePageState extends State<VisitorHomePage> {
           ),
           child: Image.asset(
             'assets/images/logo.png',
-            errorBuilder: (_, __, ___) => const Icon(Icons.school, color: vNavyDark),
+            errorBuilder: (_, _, _) => const Icon(Icons.school, color: vNavyDark),
           ),
         ),
         const SizedBox(width: 12),
@@ -487,6 +489,17 @@ class _VisitorHomePageState extends State<VisitorHomePage> {
         'badge': 'Campus',
         'color': const Color(0xFF0891B2),
         'onTap': () => _showInfoModal('Campus Facilities', _facilitiesContent()),
+      },
+      {
+        'title': 'Campus Map & Navigation',
+        'subtitle': 'Interactive full-screen GPS map, walking routes & landmarks',
+        'icon': Icons.map_rounded,
+        'badge': 'GPS Live',
+        'color': const Color(0xFF2563EB),
+        'onTap': () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CampusNavigationScreen()),
+        ),
       },
       {
         'title': 'Latest News & Events',
@@ -958,7 +971,7 @@ class _VisitorHomePageState extends State<VisitorHomePage> {
                   child: Image.asset(
                     'assets/images/visitor_qr.png',
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(
+                    errorBuilder: (_, _, _) => const Icon(
                       Icons.qr_code_2_rounded,
                       size: 80,
                       color: vNavyDark,

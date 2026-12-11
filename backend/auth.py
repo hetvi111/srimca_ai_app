@@ -340,8 +340,17 @@ def login():
         # Get users collection
         users = get_collection(Collections.USERS)
         
-        # Find user by email
-        user_doc = users.find_one({'email': email})
+        # Find user by email, enrollment, or enrollment@srimca.edu
+        query_conditions = [
+            {'email': email},
+            {'enrollment': email},
+            {'enrollment_number': email},
+            {'enrollment_no': email},
+            {'username': email}
+        ]
+        if '@' not in email:
+            query_conditions.append({'email': f"{email}@srimca.edu"})
+        user_doc = users.find_one({'$or': query_conditions})
         print(f"USER FOUND: {user_doc is not None}")
         
         if not user_doc:
@@ -541,7 +550,16 @@ def resend_verification_email():
             return jsonify({'error': 'Email is required'}), 400
 
         users = get_collection(Collections.USERS)
-        user_doc = users.find_one({'email': email})
+        query_conditions = [
+            {'email': email},
+            {'enrollment': email},
+            {'enrollment_number': email},
+            {'enrollment_no': email},
+            {'username': email}
+        ]
+        if '@' not in email:
+            query_conditions.append({'email': f"{email}@srimca.edu"})
+        user_doc = users.find_one({'$or': query_conditions})
         if not user_doc:
             return jsonify({'error': 'User not found'}), 404
 
@@ -605,7 +623,16 @@ def email_verification_status():
             return jsonify({'error': 'Email is required'}), 400
 
         users = get_collection(Collections.USERS)
-        user_doc = users.find_one({'email': email})
+        query_conditions = [
+            {'email': email},
+            {'enrollment': email},
+            {'enrollment_number': email},
+            {'enrollment_no': email},
+            {'username': email}
+        ]
+        if '@' not in email:
+            query_conditions.append({'email': f"{email}@srimca.edu"})
+        user_doc = users.find_one({'$or': query_conditions})
         if not user_doc:
             return jsonify({'error': 'User not found'}), 404
 

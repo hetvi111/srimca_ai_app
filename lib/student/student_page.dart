@@ -4,6 +4,7 @@ import 'student_profile_page.dart';
 import 'student_notice_page.dart';
 import 'student_notifications_page.dart';
 import 'student_chat_history_page.dart';
+import 'package:srimca_ai/campus_navigation_screen.dart';
 import 'package:srimca_ai/api_service.dart';
 import 'package:srimca_ai/local_notification_service.dart';
 
@@ -91,7 +92,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
         });
       }
     } catch (e) {
-      print('Error loading dashboard data: $e');
+      debugPrint('Error loading dashboard data: $e');
       if (mounted) {
         setState(() {
           notices = [
@@ -146,7 +147,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: navyBlue.withOpacity(0.3),
+                      color: navyBlue.withValues(alpha: 0.3),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -162,7 +163,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(Icons.waving_hand, color: Colors.white, size: 24),
@@ -171,7 +172,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
+                              color: Colors.white.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
@@ -279,7 +280,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.2),
+            color: color.withValues(alpha: 0.2),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -290,7 +291,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: 24),
@@ -326,7 +327,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -337,7 +338,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: accentBlue.withOpacity(0.1),
+            color: accentBlue.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
           child: const Icon(Icons.notifications, color: accentBlue),
@@ -422,6 +423,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
           _drawerItem("Notifications", "View Notifications", null, icon: Icons.notifications_active),
           _drawerItem("Chat History", "View Past Chats", null, icon: Icons.history),
           _drawerItem("Notices", "View Notices", null, icon: Icons.dashboard),
+          _drawerItem("Campus Navigation", "Explore Campus Map", null, icon: Icons.map_rounded),
           const Divider(color: Colors.white24),
           _drawerItem("Logout", "Sign Out", null, icon: Icons.logout, isLogout: true),
         ],
@@ -446,7 +448,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
         subtitle,
         style: const TextStyle(color: Colors.white54, fontSize: 11),
       ),
-      onTap: () {
+      onTap: () async {
         Navigator.pop(context); // Close drawer
         if (index != null) {
           _onItemTapped(index);
@@ -469,12 +471,20 @@ class _StudentHomePageState extends State<StudentHomePage> {
             context,
             MaterialPageRoute(builder: (_) => const StudentNoticePage()),
           );
-        } else if (title == "Logout") {
-          Navigator.pushNamedAndRemoveUntil(
+        } else if (title == "Campus Navigation") {
+          Navigator.push(
             context,
-            '/login',
-            (route) => false,
+            MaterialPageRoute(builder: (_) => const CampusNavigationScreen()),
           );
+        } else if (title == "Logout") {
+          await AuthService.logout();
+          if (mounted) {
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/login',
+              (route) => false,
+            );
+          }
         }
       },
     );
@@ -527,7 +537,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 10,
               offset: const Offset(0, -2),
             ),

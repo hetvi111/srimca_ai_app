@@ -93,6 +93,7 @@ class NoticeModel:
         
         return {
             '_id': str(notice_doc.get('_id', '')),
+            'id': str(notice_doc.get('_id', '')),
             'title': notice_doc.get('title', ''),
             'content': notice_doc.get('content', ''),
             'faculty_id': str(notice_doc.get('faculty_id', '')),

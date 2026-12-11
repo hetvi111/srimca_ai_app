@@ -489,7 +489,7 @@ class _ReportsActivityLogsViewState extends State<ReportsActivityLogsView> with 
         border: Border.all(color: Colors.grey[200]!),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -503,7 +503,7 @@ class _ReportsActivityLogsViewState extends State<ReportsActivityLogsView> with 
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, color: color, size: 20),
@@ -722,7 +722,7 @@ class _ReportsActivityLogsViewState extends State<ReportsActivityLogsView> with 
 
     return ListView.separated(
       itemCount: _activityLogs.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final log = _activityLogs[index];
         final action = (log['action'] ?? 'ACTION').toString().toUpperCase();
@@ -766,9 +766,9 @@ class _ReportsActivityLogsViewState extends State<ReportsActivityLogsView> with 
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: actionColor.withOpacity(0.12),
+                  color: actionColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: actionColor.withOpacity(0.3)),
+                  border: Border.all(color: actionColor.withValues(alpha: 0.3)),
                 ),
                 child: Text(
                   action,

@@ -11,6 +11,7 @@ import 'package:srimca_ai/register_screen.dart';
 import 'package:srimca_ai/admin/admin_main_dashboard.dart';
 import 'package:srimca_ai/admin/user_management.dart';
 import 'package:srimca_ai/faculty/faculty_dashboard.dart';
+import 'package:srimca_ai/faculty/faculty_notifications_page.dart';
 import 'package:srimca_ai/admin/content_management_page.dart';
 import 'package:srimca_ai/admin/ai_monitoring_page.dart';
 import 'package:srimca_ai/admin/reports_analytics_page.dart';
@@ -48,7 +49,14 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
+    // Set FCM background message handler
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+    // Initialize local notifications and heads-up channels
     await LocalNotificationService.initialize();
+
+    // Initialize FCM push notification service (token sync, foreground listeners, lock-screen setup)
+    await PushNotificationService.initialize();
   } catch (e) {
     debugPrint('Initialization error: $e');
   }
@@ -70,6 +78,7 @@ void main() async {
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
+  // ignore: library_private_types_in_public_api
   static _MyAppState? of(BuildContext context) =>
       context.findAncestorStateOfType<_MyAppState>();
 
@@ -84,6 +93,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      PushNotificationService.checkPendingNotification();
+    });
   }
 
   @override
@@ -320,6 +332,7 @@ builder: (context, child) {
         '/reports': (context) => ReportsAnalyticsPage(),
         '/security': (context) => const SecurityMaintenancePage(),
         '/faculty': (context) => const FacultyHomePage(),
+        '/faculty-notifications': (context) => const FacultyNotificationsPage(),
         '/visitor': (context) {
           final args =
               ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
@@ -363,6 +376,8 @@ builder: (context, child) {
           final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
           return StudentNotificationsPage(
             userId: args?['userId']?.toString() ?? '',
+            initialNoticeId: args?['noticeId']?.toString() ?? args?['notice_id']?.toString(),
+            initialNoticeData: args,
           );
         },
         '/student-chat-history': (context) {

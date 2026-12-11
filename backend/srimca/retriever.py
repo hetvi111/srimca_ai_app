@@ -1,17 +1,13 @@
 import math
+import re
 from .config import get_knowledge_collection, get_embedding_model
 
 
 def cosine_similarity(vec1, vec2, eps: float = 1e-12) -> float:
-    """Calculate cosine similarity between two vectors.
-
-    Returns a float in the range [-1.0, 1.0]. If the vectors have different
-    lengths or one of the vectors has (near) zero norm, this returns 0.0.
-    """
-    if len(vec1) != len(vec2):
+    """Calculate cosine similarity between two vectors."""
+    if vec1 is None or vec2 is None or len(vec1) != len(vec2):
         return 0.0
 
-    # Force float arithmetic to avoid surprising int returns
     dot = sum(float(a) * float(b) for a, b in zip(vec1, vec2))
     norm1 = math.sqrt(sum(float(a) * float(a) for a in vec1))
     norm2 = math.sqrt(sum(float(b) * float(b) for b in vec2))
@@ -22,121 +18,142 @@ def cosine_similarity(vec1, vec2, eps: float = 1e-12) -> float:
     return dot / (norm1 * norm2)
 
 
-def _ensure_list(x):
+def _ensure_list(value):
     """Convert an embedding-like object to a plain Python list."""
-    if x is None:
+    if value is None:
         return None
-    if hasattr(x, "tolist"):
-        return x.tolist()
+    if hasattr(value, "tolist"):
+        return value.tolist()
     try:
-        return list(x)
+        return list(value)
     except Exception:
         return None
 
 
-def retrieve_context(question, top_k: int = 1):
-    """Retrieve the most relevant SRIMCA context using embeddings.
+def _normalize(value: str) -> str:
+    """Normalize text for case-insensitive exact-name matching."""
+    return re.sub(r"[^a-z0-9]+", " ", (value or "").lower()).strip()
 
-    This function is defensive about the knowledge collection API: it first
-    tries a `get(include=["documents","embeddings"])` style (used by some
-    vectorstore wrappers) and falls back to a `.find()`-style iterator that
-    yields documents with `text` and `embedding` keys.
 
-    By default this returns the single best-matching document's text. If
-    `top_k > 1` it returns the top_k documents concatenated with two newlines
-    between them.
+def _extract_faculty_name(question: str):
+    """Extract a faculty name from common faculty-subject question formats."""
+    q = (question or "").strip().rstrip("?.! ")
+
+    patterns = [
+        r"(?:which|what)\s+subjects?\s+(?:does|do)\s+(.+?)\s+teach(?:es)?$",
+        r"(.+?)\s+which\s+subjects?\s+teach(?:es)?$",
+        r"(?:which|what)\s+subjects?\s+(?:are\s+)?taught\s+by\s+(.+)$",
+        r"(?:which|what)\s+subject\s+is\s+taught\s+by\s+(.+)$",
+        r"(.+?)\s+teach(?:es)?\s+(?:which|what)\s+subjects?$",
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, q, flags=re.IGNORECASE)
+        if match:
+            name = match.group(1).strip(" ,:;")
+            # Remove common conversational prefixes without altering the name.
+            name = re.sub(r"^(please\s+tell\s+me\s+|tell\s+me\s+)", "", name, flags=re.I)
+            if len(name.split()) >= 2:
+                return name
+    return None
+
+
+def _load_documents_and_embeddings(collection):
+    """Read documents and embeddings from supported collection interfaces."""
+    documents, embeddings = [], []
+
+    if hasattr(collection, "get"):
+        try:
+            results = collection.get(include=["documents", "embeddings"])
+            documents = results.get("documents") or []
+            embeddings = results.get("embeddings") or []
+        except Exception:
+            documents, embeddings = [], []
+
+    # MongoDB-style fallback.
+    if not documents or not embeddings:
+        documents, embeddings = [], []
+        try:
+            cursor = collection.find({}, {"_id": 0, "text": 1, "embedding": 1})
+            for item in cursor:
+                text = item.get("text", "")
+                embedding = _ensure_list(item.get("embedding"))
+                if text and embedding:
+                    documents.append(text)
+                    embeddings.append(embedding)
+        except Exception:
+            # Iterable fallback for simple collection wrappers.
+            try:
+                for item in collection:
+                    if not isinstance(item, dict):
+                        continue
+                    text = item.get("text", "")
+                    embedding = _ensure_list(item.get("embedding"))
+                    if text and embedding:
+                        documents.append(text)
+                        embeddings.append(embedding)
+            except Exception:
+                pass
+
+    cleaned = []
+    for document, embedding in zip(documents, embeddings):
+        embedding = _ensure_list(embedding)
+        if isinstance(document, str) and document.strip() and embedding:
+            cleaned.append((document.strip(), embedding))
+    return cleaned
+
+
+def retrieve_context(question, top_k: int = 6):
+    """
+    Retrieve relevant SRIMCA knowledge.
+
+    For faculty-subject questions, first return every stored document that
+    explicitly contains the requested faculty name. This avoids returning
+    only one semantically similar subject and omitting the faculty member's
+    other semester assignments. Other questions use embedding similarity.
     """
     try:
-        # Load embedding model
-        embedding_model = get_embedding_model()
-        if embedding_model is None:
+        if not question or not question.strip():
             return ""
 
-        # Generate embedding for user's question and coerce to a list
-        raw_q_emb = embedding_model.encode(question)
-        question_embedding = _ensure_list(raw_q_emb)
+        embedding_model = get_embedding_model()
+        collection = get_knowledge_collection()
+        if embedding_model is None or collection is None:
+            return ""
+
+        documents = _load_documents_and_embeddings(collection)
+        if not documents:
+            return ""
+
+        # Faculty questions need complete matching records, not just top-1.
+        faculty_name = _extract_faculty_name(question)
+        if faculty_name:
+            normalized_name = _normalize(faculty_name)
+            exact_matches = [
+                document
+                for document, _ in documents
+                if normalized_name and normalized_name in _normalize(document)
+            ]
+            if exact_matches:
+                # Preserve source order and remove duplicate chunks.
+                unique_matches = list(dict.fromkeys(exact_matches))
+                return "\n\n".join(unique_matches)
+
+        # Semantic retrieval for general SRIMCA questions.
+        question_embedding = _ensure_list(embedding_model.encode(question))
         if not question_embedding:
             return ""
 
-        # Get knowledge collection
-        collection = get_knowledge_collection()
-        if collection is None:
-            return ""
+        scored = []
+        for document, embedding in documents:
+            score = cosine_similarity(question_embedding, embedding)
+            scored.append((score, document))
 
-        # Try the collection.get(...) interface first
-        documents = []
-        embeddings = []
-        if hasattr(collection, "get"):
-            try:
-                results = collection.get(include=["documents", "embeddings"])
-                documents = results.get("documents", []) or []
-                embeddings = results.get("embeddings", []) or []
-            except Exception:
-                documents = []
-                embeddings = []
+        scored.sort(key=lambda item: item[0], reverse=True)
+        limit = max(1, min(int(top_k or 6), 12))
+        selected = [document for _, document in scored[:limit]]
+        return "\n\n".join(dict.fromkeys(selected))
 
-        # Fallback to a Mongo-like find(...) returning docs with text/embedding
-        if not documents or not embeddings:
-            try:
-                cursor = collection.find({}, {"_id": 0, "text": 1, "embedding": 1})
-                for d in cursor:
-                    text = d.get("text", "")
-                    emb = d.get("embedding")
-                    if emb is None:
-                        continue
-                    documents.append(text)
-                    embeddings.append(_ensure_list(emb))
-            except Exception:
-                # If find isn't supported either, try another fallback: maybe
-                # the collection itself is an iterable of dicts
-                try:
-                    for d in collection:
-                        if not isinstance(d, dict):
-                            continue
-                        text = d.get("text", "")
-                        emb = d.get("embedding")
-                        if emb is None:
-                            continue
-                        documents.append(text)
-                        embeddings.append(_ensure_list(emb))
-                except Exception:
-                    pass
-
-        if not documents or not embeddings:
-            return ""
-
-        # Ensure embeddings are lists of floats
-        cleaned = []
-        for text, emb in zip(documents, embeddings):
-            emb_list = _ensure_list(emb)
-            if emb_list is None:
-                continue
-            cleaned.append((text, emb_list))
-
-        if not cleaned:
-            return ""
-
-        # Calculate similarity scores
-        scores = []
-        for text, emb in cleaned:
-            score = cosine_similarity(question_embedding, emb)
-            scores.append((score, text))
-
-        # Sort by highest similarity
-        scores.sort(key=lambda x: x[0], reverse=True)
-
-        # Return top_k results. For compatibility with previous behaviour we
-        # return the best match even if score <= 0. If you want to filter by a
-        # minimum similarity threshold, make that configurable instead.
-        top_k = max(1, int(top_k or 1))
-        selected = [t for _, t in scores[:top_k]]
-        if not selected:
-            return ""
-        if len(selected) == 1:
-            return selected[0]
-        return "\n\n".join(selected)
-
-    except Exception as e:
-        # Keep this simple but explicit so failures are visible in logs
-        print(f"❌ Retriever Error: {e}")
+    except Exception as error:
+        print(f"Retriever Error: {error}")
         return ""

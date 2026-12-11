@@ -653,7 +653,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: activities.length > 5 ? 5 : activities.length,
-                  separatorBuilder: (_, __) => const Divider(height: 16),
+                  separatorBuilder: (_, _) => const Divider(height: 16),
                   itemBuilder: (context, i) {
                     final item = activities[i];
                     final action = (item['action'] ?? '').toString();
@@ -749,7 +749,7 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: notices.length > 5 ? 5 : notices.length,
-                  separatorBuilder: (_, __) => const Divider(height: 16),
+                  separatorBuilder: (_, _) => const Divider(height: 16),
                   itemBuilder: (context, i) {
                     final item = notices[i];
                     final title = item['title']?.toString() ?? 'Notice';

@@ -37,8 +37,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final email = _emailController.text.trim().toLowerCase();
+    String email = _emailController.text.trim().toLowerCase();
     final password = _passwordController.text.trim();
+
+    // If user enters enrollment number (e.g. 202504104610006) without domain,
+    // normalize to student institutional email so it authenticates seamlessly.
+    if (!email.contains('@') && RegExp(r'^\d+$').hasMatch(email)) {
+      email = '$email@srimca.edu';
+    }
 
     setState(() => _isLoading = true);
 
@@ -76,17 +82,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
         final String role = (user['role'] as String? ?? '').toLowerCase();
 
-        // Subscribe to role, course, and semester FCM topics
+        // Register device token on backend & subscribe to role, course, and semester FCM topics
         try {
-          if (role.isNotEmpty && !kIsWeb) {
-            await PushNotificationService.subscribeToRoleAndCourseTopics(
-              role: role,
-              course: user['course']?.toString(),
-              semester: user['semester']?.toString(),
-            );
+          if (!kIsWeb) {
+            await PushNotificationService.onUserAuthenticated(user);
           }
         } catch (e) {
-          debugPrint('FCM topic subscription notice: $e');
+          debugPrint('FCM token/topic sync notice: $e');
         }
 
         if (!mounted) return;
@@ -216,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 70,
                           width: 70,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
+                          errorBuilder: (_, _, _) => const Icon(
                             Icons.smart_toy_rounded,
                             size: 60,
                             color: Colors.white,
@@ -277,16 +279,16 @@ class _LoginScreenState extends State<LoginScreen> {
                               keyboardType: TextInputType.emailAddress,
                               style: const TextStyle(color: Colors.white),
                               decoration: _inputDecoration(
-                                label: 'Email Address',
-                                hint: 'example@srimca.edu',
+                                label: 'Email or Enrollment No.',
+                                hint: '202504104610001 or email',
                                 icon: Icons.email_outlined,
                               ),
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
-                                  return 'Please enter your email';
+                                  return 'Please enter your email or enrollment number';
                                 }
-                                if (!value.contains('@')) {
-                                  return 'Please enter a valid email';
+                                if (!value.contains('@') && !RegExp(r'^\d+$').hasMatch(value.trim())) {
+                                  return 'Please enter a valid email or enrollment number';
                                 }
                                 return null;
                               },

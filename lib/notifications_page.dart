@@ -30,7 +30,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         });
       }
     } catch (e) {
-      print('Error loading notifications: $e');
+      debugPrint('Error loading notifications: $e');
       if (mounted) {
         setState(() {
           notifications = _getDemoNotifications();
@@ -122,7 +122,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         if (date is String) {
                           dateStr = date.substring(0, 10);
                         }
-                      } catch (e) {}
+                      } catch (e) {
+                        // ignore parse errors
+                      }
                     } else if (notification["date"] != null) {
                       dateStr = notification["date"];
                     }
@@ -222,8 +224,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
           title: const Text("Send Notification"),
           content: SingleChildScrollView(
             child: Column(
@@ -269,7 +271,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 
                 // Notification Type
                 DropdownButtonFormField<String>(
-                  value: selectedType,
+                  initialValue: selectedType,
                   decoration: const InputDecoration(
                     labelText: "Type",
                     border: OutlineInputBorder(),
@@ -293,7 +295,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   
                   // Target Role
                   DropdownButtonFormField<String>(
-                    value: targetRole,
+                    initialValue: targetRole,
                     decoration: const InputDecoration(
                       labelText: "Send To",
                       border: OutlineInputBorder(),
@@ -360,7 +362,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogCtx),
               child: const Text("Cancel"),
             ),
             ElevatedButton(
@@ -381,13 +383,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   targetCourses: selectedCourses,
                   targetSemesters: selectedSemesters,
                 );
+                if (!dialogCtx.mounted) return;
 
-                if (success && mounted) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Notification sent successfully!")),
-                  );
-                  _loadNotifications();
+                if (success) {
+                  Navigator.pop(dialogCtx);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("Notification sent successfully!")),
+                    );
+                    _loadNotifications();
+                  }
                 } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text("Failed to send notification")),

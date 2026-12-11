@@ -284,7 +284,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
       clipBehavior: Clip.antiAlias,
       child: ListView.separated(
         itemCount: _entries.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, i) {
           final entry = _entries[i];
           final id = entry['_id']?.toString() ?? '';
@@ -436,7 +436,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
       clipBehavior: Clip.antiAlias,
       child: ListView.separated(
         itemCount: _unresolvedQueries.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, i) {
           final q = _unresolvedQueries[i];
           final qid = q['_id']?.toString() ?? '';
@@ -536,7 +536,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
       barrierDismissible: false,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogCtx, setDialogState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(isEdit ? 'Edit Knowledge Entry' : 'Add Official Knowledge Entry'),
@@ -559,7 +559,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: category,
+                              initialValue: category,
                               decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'departments', child: Text('Departments')),
@@ -579,7 +579,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
                           const SizedBox(width: 12),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: status,
+                              initialValue: status,
                               decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'approved', child: Text('Approved (Live)')),
@@ -641,6 +641,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
                     if (isEdit) {
                       final id = entry['_id']?.toString() ?? '';
                       final res = await ApiService.updateKnowledgeEntry(id, payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchEntries();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -649,6 +650,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
                       }
                     } else {
                       final res = await ApiService.createKnowledgeEntry(payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchEntries();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -679,7 +681,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogCtx, setDialogState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: const Text('Approve Answer for User Question'),
@@ -692,7 +694,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
                     Text('Question: "$question"', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      value: category,
+                      initialValue: category,
                       decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
                       items: const [
                         DropdownMenuItem(value: 'faqs', child: Text('FAQs')),
@@ -733,6 +735,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
                       category: category,
                       title: question,
                     );
+                    if (!mounted) return;
 
                     if (res['success'] == true) {
                       _fetchUnresolvedQueries();
@@ -765,6 +768,7 @@ class _AIKnowledgeBaseViewState extends State<AIKnowledgeBaseView> with SingleTi
             onPressed: () async {
               Navigator.pop(ctx);
               final success = await ApiService.deleteKnowledgeEntry(id);
+              if (!mounted) return;
               if (success) {
                 _fetchEntries();
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Entry deleted')));

@@ -941,10 +941,9 @@ def create_admin_notice():
         # If published immediately, dispatch to notifications system
         if status == 'published':
             try:
-                prefix = {'exam': 'Exam: ', 'event': 'Event: ', 'announcement': 'Important: '}.get(category, 'Notice: ')
                 create_notification(
-                    title=f"{prefix}{title}",
-                    message=content[:140],
+                    title=title,
+                    message=content,
                     notification_type=category if category in ['exam', 'event'] else 'notice',
                     target_role=target_role,
                     target_courses=data.get('target_courses', []),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:srimca_ai/api_service.dart';
+import 'package:srimca_ai/push_notification_service.dart';
 
 const Color kAdminPrimary = Color(0xFF001F3F); // Navy Blue
 const Color kAdminAccent = Color(0xFF1E88E5); // Vibrant Blue
@@ -109,18 +110,161 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
             ),
           ],
         ),
-        ElevatedButton.icon(
-          onPressed: () => _openAddEditNoticeDialog(),
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text('Create Notice'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: kAdminAccent,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: _showAdminTestNotificationModal,
+              icon: const Icon(Icons.notifications_active_outlined, size: 18, color: kAdminAccent),
+              label: const Text('Test Heads-Up & Lock-Screen Alert', style: TextStyle(color: kAdminAccent)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: kAdminAccent),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+            const SizedBox(width: 10),
+            ElevatedButton.icon(
+              onPressed: () => _openAddEditNoticeDialog(),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Create Notice'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: kAdminAccent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+
+  void _showAdminTestNotificationModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: kAdminAccent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.notifications_active_rounded, color: kAdminAccent),
+              ),
+              const SizedBox(width: 12),
+              const Text('Test Notification Delivery', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.amber.shade300),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 20, color: Colors.amber),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Admin Rule: All notifications (notices, events, student & faculty alerts) are delivered to Admin devices.',
+                        style: TextStyle(fontSize: 12, color: Colors.brown, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('Select notification type to test heads-up overlay and lock-screen display:'),
+              const SizedBox(height: 12),
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                tileColor: Colors.blue.shade50,
+                leading: const Icon(Icons.campaign_rounded, color: Colors.blue),
+                title: const Text('Campus Notice Alert', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                subtitle: const Text('Heads-Up Banner on overlay screen + Public Lock-Screen', style: TextStyle(fontSize: 11)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await PushNotificationService.showTestNotification(category: 'notice', role: 'admin');
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('📢 Heads-Up & Lock-Screen Notice alert triggered!'),
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: Colors.blue,
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                tileColor: Colors.amber.shade50,
+                leading: const Icon(Icons.event_available_rounded, color: Colors.amber),
+                title: const Text('Campus Event Alert', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                subtitle: const Text('Heads-Up Banner on overlay screen + Public Lock-Screen', style: TextStyle(fontSize: 11)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await PushNotificationService.showTestNotification(category: 'event', role: 'admin');
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('🎉 Heads-Up & Lock-Screen Event alert triggered!'),
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: Colors.amber,
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                tileColor: Colors.deepPurple.shade50,
+                leading: const Icon(Icons.cloud_upload_rounded, color: Colors.deepPurple),
+                title: const Text('Live Server FCM Broadcast', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                subtitle: const Text('Dispatches real FCM push from Firebase backend server', style: TextStyle(fontSize: 11)),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final sent = await ApiService.sendTestPushNotification(
+                    title: '📢 SRIMCA Admin Broadcast',
+                    body: 'Official campus notification broadcast via Firebase Cloud Messaging.',
+                    targetRole: 'all',
+                  );
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(sent
+                            ? '🚀 Live FCM notification broadcast dispatched from server!'
+                            : '⚠️ Server broadcast request completed.'),
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: sent ? Colors.deepPurple : Colors.orange,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -270,8 +414,8 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
       clipBehavior: Clip.antiAlias,
       child: ListView.separated(
         itemCount: _notices.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (context, i) {
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (itemCtx, i) {
           final notice = _notices[i];
           final id = notice['_id']?.toString() ?? '';
           final title = notice['title']?.toString() ?? 'Notice';
@@ -367,6 +511,7 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
                   onPressed: () async {
                     final newStatus = isPublished ? 'draft' : 'published';
                     final res = await ApiService.updateAdminNoticeItem(id, {'status': newStatus});
+                    if (!mounted) return;
                     if (res['success'] == true) {
                       _fetchNoticesAndStats();
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -409,7 +554,7 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
       barrierDismissible: false,
       builder: (ctx) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
+          builder: (dialogCtx, setDialogState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Text(isEdit ? 'Edit Notice' : 'Create Notice & Announcement'),
@@ -432,7 +577,7 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: category,
+                              initialValue: category,
                               decoration: const InputDecoration(labelText: 'Category', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'notice', child: Text('Notice')),
@@ -448,7 +593,7 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: targetRole,
+                              initialValue: targetRole,
                               decoration: const InputDecoration(labelText: 'Target Audience', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'all', child: Text('All Users')),
@@ -468,7 +613,7 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              value: priority,
+                              initialValue: priority,
                               decoration: const InputDecoration(labelText: 'Priority', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'normal', child: Text('Normal')),
@@ -507,7 +652,7 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
                         title: const Text('Publish Immediately', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                         subtitle: const Text('Active notices trigger notifications to target users', style: TextStyle(fontSize: 11)),
                         value: publishNow,
-                        activeColor: Colors.green,
+                        activeThumbColor: Colors.green,
                         onChanged: (val) => setDialogState(() => publishNow = val),
                       ),
                     ],
@@ -541,12 +686,14 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
                     if (isEdit) {
                       final id = notice['_id']?.toString() ?? '';
                       final res = await ApiService.updateAdminNoticeItem(id, payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchNoticesAndStats();
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notice updated')));
                       }
                     } else {
                       final res = await ApiService.createAdminNoticeItem(payload);
+                      if (!mounted) return;
                       if (res['success'] == true) {
                         _fetchNoticesAndStats();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -578,6 +725,7 @@ class _NoticesNotificationsViewState extends State<NoticesNotificationsView> {
             onPressed: () async {
               Navigator.pop(ctx);
               final success = await ApiService.deleteAdminNoticeItem(id);
+              if (!mounted) return;
               if (success) {
                 _fetchNoticesAndStats();
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notice deleted')));

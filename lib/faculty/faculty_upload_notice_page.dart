@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:srimca_ai/static_data.dart';
 
 class FacultyUploadNoticePage extends StatefulWidget {
   const FacultyUploadNoticePage({super.key});
@@ -66,7 +65,7 @@ class _FacultyUploadNoticePageState extends State<FacultyUploadNoticePage> {
           children: [
 
             DropdownButtonFormField(
-              value: selectedSubject,
+              initialValue: selectedSubject,
               items: subjects.map((s) {
                 return DropdownMenuItem(value: s, child: Text(s));
               }).toList(),

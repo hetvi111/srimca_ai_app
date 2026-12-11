@@ -29,7 +29,7 @@ class _ManageKnowledgePageState extends State<ManageKnowledgePage> {
         });
       }
     } catch (e) {
-      print('Error loading materials: $e');
+      debugPrint('Error loading materials: $e');
       if (mounted) {
         setState(() => isLoading = false);
       }

@@ -194,11 +194,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           final String role = (user['role'] as String? ?? _selectedRole).toLowerCase();
 
           try {
-            if (role.isNotEmpty && !kIsWeb) {
-              await PushNotificationService.subscribeToRoleTopics(role);
+            if (!kIsWeb) {
+              await PushNotificationService.onUserAuthenticated(user);
             }
           } catch (e) {
-            debugPrint('FCM topic subscription failed: $e');
+            debugPrint('FCM user registration sync failed: $e');
           }
 
           if (!mounted) return;

@@ -26,6 +26,139 @@ def get_fallback_answer(question: str) -> str:
 
     lines = load_lines()
 
+    # 0. Faculty-to-subject lookup (deterministic; run before broad keyword search).
+    # These are explicit subject assignments from the supplied SRIMCA faculty timetable.
+    faculty_records = {
+        "dr jitendra upadhyay": [
+            ("BCA Semester 1", "Fundamentals of Programming (FOP)"),
+            ("MCA Semester 1", "Object Oriented Programming (OOP)"),
+        ],
+        "ms shivani talaviya": [
+            ("BCA Semester 1", "Introduction to Database Management Systems (DBMS)"),
+            ("BCA Semester 3", "Fundamentals of Operating Systems (OS)"),
+            ("MCA Semester 1", "Relational Database Management Systems (RDBMS)"),
+        ],
+        "ms swati chauhan": [
+            ("BCA Semester 1", "Computer Fundamentals and Organization (CFO)"),
+            ("BCA Semester 3", "Introduction to Software Engineering (ISE)"),
+        ],
+        "ms rajeshri chauhan": [
+            ("BCA Semester 1", "Introduction to Web Design (IWD)"),
+        ],
+        "ms priyanka patel": [
+            ("BCA Semester 1", "Hardware and Network Laboratory (HNL)"),
+        ],
+        "mr pratik prajapati": [
+            ("BCA Semester 1", "Hardware and Network Laboratory (HNL)"),
+        ],
+        "dr ronak patel": [
+            ("BCA Semester 1", "Basics of Universal Human Values (UHV)"),
+            ("MCA Semester 1", "Object Oriented Programming (OOP)"),
+            ("MCA Semester 1", "Universal Human Values (UHV)"),
+            ("MCA Semester 3", "Project"),
+        ],
+        "mr zeel rana": [
+            ("BCA Semester 3", "Java Programming"),
+        ],
+        "ms tanvi patel": [
+            ("BCA Semester 3", "Fundamentals of Operating Systems (OS)"),
+            ("BCA Semester 3", "Data Structures (DS)"),
+        ],
+        "ms bhumika desai": [
+            ("BCA Semester 3", "Introduction to Data Science (IDS)"),
+            ("BCA Semester 5", "Introduction to Data Visualization"),
+            ("MCA Semester 3", "Data Analytics and Visualization (DAV)"),
+        ],
+        "ms mubashshirahbanu shekh": [
+            ("BCA Semester 3", "Introduction to Artificial Intelligence (IAI)"),
+            ("MCA Semester 1", "Full Stack Web Development using MERN"),
+        ],
+        "ms krishna makwana": [
+            ("BCA Semester 3", "Introduction to Cyber Security (ICS)"),
+            ("BCA Semester 5", "Introduction to Cloud Security"),
+        ],
+        "mr gaurang pandya": [
+            ("BCA Semester 5", "Introduction to Web Application Development using ASP.NET Core"),
+        ],
+        "ms pooja patel": [
+            ("BCA Semester 5", "Fundamentals of Mobile Application Development (FMAD)"),
+        ],
+        "ms poonam godhwani": [
+            ("BCA Semester 5", "Introduction to Generative Engine Optimization (GEO)"),
+            ("MCA Semester 3", "Content Management System using WordPress (CMSW)"),
+        ],
+        "mr amish patel": [
+            ("BCA Semester 5", "Introduction to Deep Learning"),
+            ("MCA Semester 1", "Relational Database Management Systems (RDBMS)"),
+            ("MCA Semester 3", "Drone Technologies and Applications"),
+        ],
+        "ms akisha patel": [
+            ("MCA Semester 3", "Cross Platform Mobile Application Development using Flutter"),
+            ("MCA Semester 3", "Data Analytics and Visualization (DAV)"),
+        ],
+        "dr dharmendra bhatti": [
+            ("MCA Semester 3", "Machine Learning (ML)"),
+        ],
+        "mr yash panchal": [
+            ("MCA Semester 1", "Mobile Application Development using Android (MAD)"),
+        ],
+    }
+
+    # Identify questions asking which subject(s) a faculty member teaches.
+    faculty_question = bool(re.search(
+        r'\b(which|what|name|list|tell)\b.*\b(subject|subjects|teach|teaches|teaching)\b'
+        r'|\b(subject|subjects)\b.*\b(taught|teach|teacher)\b'
+        r'|\bwho\s+teaches\b',
+        q
+    ))
+
+    if faculty_question:
+        # Match the longest full faculty name to avoid partial-name collisions.
+        matched_faculty = None
+        normalized_q = re.sub(r'[^a-z0-9]+', ' ', q).strip()
+        for faculty_name in sorted(faculty_records, key=len, reverse=True):
+            if faculty_name in normalized_q:
+                matched_faculty = faculty_name
+                break
+
+        if matched_faculty:
+            entries = faculty_records[matched_faculty]
+            display_name = matched_faculty.title()
+            # Preserve conventional title casing and the supplied name spelling.
+            name_display = {
+                "dr jitendra upadhyay": "Dr. Jitendra Upadhyay",
+                "ms shivani talaviya": "Ms. Shivani Talaviya",
+                "ms swati chauhan": "Ms. Swati Chauhan",
+                "ms rajeshri chauhan": "Ms. Rajeshri Chauhan",
+                "ms priyanka patel": "Ms. Priyanka Patel",
+                "mr pratik prajapati": "Mr. Pratik Prajapati",
+                "dr ronak patel": "Dr. Ronak Patel",
+                "mr zeel rana": "Mr. Zeel Rana",
+                "ms tanvi patel": "Ms. Tanvi Patel",
+                "ms bhumika desai": "Ms. Bhumika Desai",
+                "ms mubashshirahbanu shekh": "Ms. Mubashshirahbanu Shekh",
+                "ms krishna makwana": "Ms. Krishna Makwana",
+                "mr gaurang pandya": "Mr. Gaurang Pandya",
+                "ms pooja patel": "Ms. Pooja Patel",
+                "ms poonam godhwani": "Ms. Poonam Godhwani",
+                "mr amish patel": "Mr. Amish Patel",
+                "ms akisha patel": "Ms. Akisha Patel",
+                "dr dharmendra bhatti": "Dr. Dharmendra Bhatti",
+                "mr yash panchal": "Mr. Yash Panchal",
+            }
+            answer = [f"**{name_display[matched_faculty]} teaches the following subjects at SRIMCA:**"]
+            for semester, subject in entries:
+                answer.append(f"- **{semester}:** {subject}.")
+            return "\n\n".join(answer)
+
+        # Do not fall through to broad keyword matching for a faculty question:
+        # that can return old questions, partial chunks, or internal retrieval text.
+        if lang == 'gu':
+            return "માફ કરશો, ઉપલબ્ધ SRIMCA રેકોર્ડમાં આ ફેકલ્ટીનું નામ અથવા વિષય સ્પષ્ટ રીતે મળ્યું નથી."
+        if lang == 'hi':
+            return "क्षमा करें, उपलब्ध SRIMCA रिकॉर्ड में इस फैकल्टी का नाम या विषय स्पष्ट रूप से नहीं मिला।"
+        return "Sorry, the available SRIMCA records do not clearly identify this faculty member or their subject assignments."
+
     # 1. Greetings & Bot Identity
     greeting_words_en = [
         'hi', 'hy', 'hyy', 'hyyy', 'hii', 'hiii', 'hey', 'heyy', 'heyyy',

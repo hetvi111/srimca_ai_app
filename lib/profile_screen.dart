@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:srimca_ai/api_service.dart';
 import 'edit_profile_page.dart';
 import 'package:srimca_ai/admin/security_profile.dart';
 import 'help_page.dart';
@@ -18,7 +19,7 @@ class ProfileScreen extends StatefulWidget {
   final String? course;
   final String? semester;
 
-  ProfileScreen({
+  const ProfileScreen({
     super.key, 
     required this.role, 
     this.userId = '',
@@ -47,8 +48,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadProfile() async {
-    // Use the passed userId from login
-    final userId = widget.userId.isNotEmpty ? widget.userId : 'default_user_id';
     try {
       // Mock load profile (no backend)
       setState(() {
@@ -62,7 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         isLoading = false;
       });
     } catch (e) {
-      print('Error loading profile: $e');
+      debugPrint('Error loading profile: $e');
       setState(() => isLoading = false);
     }
   }
@@ -91,7 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                       )
                     ],
@@ -134,7 +133,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 10,
                         )
                       ],
@@ -269,12 +268,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     backgroundColor: Colors.red,
                     padding: const EdgeInsets.all(14),
                   ),
-                  onPressed: () {
-                    Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      '/login',
-                      (route) => false,
-                    );
+                  onPressed: () async {
+                    await AuthService.logout();
+                    if (context.mounted) {
+                      Navigator.pushNamedAndRemoveUntil(
+                        context,
+                        '/login',
+                        (route) => false,
+                      );
+                    }
                   },
                   icon: const Icon(Icons.logout),
                   label: const Text("Logout"),
@@ -333,7 +335,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       borderRadius: BorderRadius.circular(14),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.05),
+          color: Colors.black.withValues(alpha: 0.05),
           blurRadius: 10,
         )
       ],
